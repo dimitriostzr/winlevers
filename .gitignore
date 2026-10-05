@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+*.user
+*.suo
+
+# IDE
+.vs/
+.idea/
+
+# macOS
+.DS_Store
+
+# Test output
+TestResults/
+*.trx
+
+# Personal notes, not part of the project.
+ABOUT.md
+FEATURES.md
