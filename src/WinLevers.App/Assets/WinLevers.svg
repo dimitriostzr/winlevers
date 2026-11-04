@@ -1,0 +1,35 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- FlosForge family mark for WinLevers: three levers set to different positions, the one being set glowing. -->
+  <defs>
+    <linearGradient id="ffrMetal" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14202B"/>
+      <stop offset="100%" stop-color="#0A0E13"/>
+    </linearGradient>
+    <linearGradient id="ffrAccent" x1="36" y1="36" x2="164" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="ffrAccentDim" x1="36" y1="36" x2="164" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0891B2" stop-opacity="0.35"/>
+    </linearGradient>
+    <filter id="ffrGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feComposite in="SourceGraphic" in2="b" operator="over"/>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="198" height="198" rx="44" fill="url(#ffrMetal)" stroke="#24333F" stroke-width="2"/>
+  <g>
+  <!-- Track: lit up to the knob, dim past it -->
+  <path d="M52 68H148" stroke="url(#ffrAccentDim)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M52 68H124" stroke="url(#ffrAccent)" stroke-width="9" stroke-linecap="round"/>  <circle cx="124" cy="68" r="14" fill="#101921" stroke="url(#ffrAccent)" stroke-width="9"/>
+  <!-- Track: lit up to the knob, dim past it -->
+  <path d="M52 100H148" stroke="url(#ffrAccentDim)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M52 100H70" stroke="url(#ffrAccent)" stroke-width="9" stroke-linecap="round"/>  <!-- The lever being set: the glowing accent -->
+  <circle cx="70" cy="100" r="14" fill="#2DD4BF" filter="url(#ffrGlow)"/>
+  <circle cx="70" cy="100" r="5" fill="#E9FFFB"/>
+  <!-- Track: lit up to the knob, dim past it -->
+  <path d="M52 132H148" stroke="url(#ffrAccentDim)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M52 132H100" stroke="url(#ffrAccent)" stroke-width="9" stroke-linecap="round"/>  <circle cx="100" cy="132" r="14" fill="#101921" stroke="url(#ffrAccent)" stroke-width="9"/>
+  </g>
+</svg>

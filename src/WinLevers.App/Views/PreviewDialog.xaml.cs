@@ -30,14 +30,14 @@ public sealed partial class PreviewDialog : ContentDialog
 
         InitializeComponent();
 
-        Summary.Text = PreviewSummary.Describe(plan.Preview);
+        Summary.Text = PreviewSummary.Describe(plan);
         IsPrimaryButtonEnabled = plan.Ops.Count > 0;
 
         OpList.ItemsSource = plan.Ops
             .Select(op => new PreviewRow(
                 op.AppDisplayName,
                 op.Target,
-                $"{Show(op.OldValue)} → {Show(op.NewValue)}"))
+                $"{ChangeLabel.For(op.LeverId, op.OldValue)} → {ChangeLabel.For(op.LeverId, op.NewValue)}"))
             .ToList();
 
         var refused = plan.Rejections
@@ -48,12 +48,35 @@ public sealed partial class PreviewDialog : ContentDialog
         RefusedList.ItemsSource = refused;
         RefusedSection.Visibility = refused.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        var notes = new List<string>();
+
         if (plan.Preview.SystemComponentAppCount > 0)
         {
             // Flagged, not blocked. Denying the Camera app the camera is a
             // legitimate thing to want; doing it unaware is not.
-            SystemWarning.Message =
-                $"{plan.Preview.SystemComponentAppCount} of these are Windows components.";
+            notes.Add($"{plan.Preview.SystemComponentAppCount} of these are Windows components.");
+        }
+
+        if (plan.Ops.Any(op => op.Scope == LeverScope.Machine) && !App.GetService<Presentation.ViewModels.ShellViewModel>().IsElevated)
+        {
+            notes.Add(plan.Ops.Any(op => op.Address.IsUserPolicy)
+                ? "Some of these change the whole machine or set a policy, which only administrators may do, so Windows will ask for administrator permission."
+                : "Some of these change the whole machine, so Windows will ask for administrator permission.");
+        }
+
+        // Over Remote Desktop, a change that closes Remote Desktop ends the
+        // session it was made from, and only someone at the PC can undo it.
+        var cuts = WinLevers.Windows.Elevation.RemoteSession.IsRemote ? RemoteSessionRisks.Find(plan) : [];
+
+        if (cuts.Count > 0)
+        {
+            notes.Insert(0, WinLevers.Windows.Elevation.RemoteSession.Lead + " " + string.Join("; ", cuts) + ".");
+            SystemWarning.Severity = InfoBarSeverity.Warning;
+        }
+
+        if (notes.Count > 0)
+        {
+            SystemWarning.Message = string.Join(" ", notes);
             SystemWarning.IsOpen = true;
         }
 
@@ -86,9 +109,4 @@ public sealed partial class PreviewDialog : ContentDialog
             deferral.Complete();
         }
     }
-
-    // "Not set" rather than a blank. Absence and an empty value are different
-    // states, and the difference decides whether a revert deletes or writes.
-    private static string Show(RegistryValue? value) =>
-        value is null ? "Not set" : LeverValueLabel.For(value.AsString() ?? value.Kind.ToString());
 }

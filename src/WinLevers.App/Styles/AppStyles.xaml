@@ -77,6 +77,14 @@
   <SolidColorBrush x:Key="RowHoverBrush" Color="#40808080" />
   <SolidColorBrush x:Key="RowPressedBrush" Color="#30808080" />
 
+  <!-- The placeholder rows shown while a list is read: the same neutral grey
+       at partial alpha, so they read on the light and the dark surface. -->
+  <SolidColorBrush x:Key="SkeletonStrongBrush" Color="#4D808080" />
+  <SolidColorBrush x:Key="SkeletonFaintBrush" Color="#2E808080" />
+
+  <!-- Chart gridlines: a recessive hairline on either surface. -->
+  <SolidColorBrush x:Key="ChartGridBrush" Color="#33808080" />
+
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="StatePositiveBrush" Color="#0F7B0F" />
@@ -84,6 +92,10 @@
       <SolidColorBrush x:Key="StateCautionBrush" Color="#9D5D00" />
       <SolidColorBrush x:Key="StateNeutralBrush" Color="#005FB8" />
       <SolidColorBrush x:Key="StateMutedBrush" Color="#5D5D5D" />
+      <!-- Chart series: the first two categorical slots, validated for
+           colour-vision deficiency and contrast on the light card surface. -->
+      <SolidColorBrush x:Key="ChartSeries1Brush" Color="#2A78D6" />
+      <SolidColorBrush x:Key="ChartSeries2Brush" Color="#EB6834" />
     </ResourceDictionary>
     <!-- "Default" is the dark dictionary's canonical key. -->
     <ResourceDictionary x:Key="Default">
@@ -92,6 +104,8 @@
       <SolidColorBrush x:Key="StateCautionBrush" Color="#FCE100" />
       <SolidColorBrush x:Key="StateNeutralBrush" Color="#60CDFF" />
       <SolidColorBrush x:Key="StateMutedBrush" Color="#A0A0A0" />
+      <SolidColorBrush x:Key="ChartSeries1Brush" Color="#3987E5" />
+      <SolidColorBrush x:Key="ChartSeries2Brush" Color="#D95926" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 

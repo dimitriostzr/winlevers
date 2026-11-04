@@ -2,6 +2,7 @@ using WinLevers.Core.Apply;
 using WinLevers.Core.Apps;
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 
 namespace WinLevers.Data.Journal;
 
@@ -31,7 +32,7 @@ internal sealed class BatchRow
     public List<ChangeRow> Changes { get; set; } = [];
 }
 
-/// <summary>One registry write, successful or not.</summary>
+/// <summary>One change to one setting, successful or not.</summary>
 internal sealed class ChangeRow
 {
     /// <summary>Assigned by the database, and the order changes are replayed in.</summary>
@@ -49,7 +50,8 @@ internal sealed class ChangeRow
 
     public string Target { get; set; } = string.Empty;
 
-    public RegistryHive Hive { get; set; }
+    /// <summary>The store, under the column name it had when every address was a registry hive.</summary>
+    public SettingStore Hive { get; set; }
 
     public string KeyPath { get; set; } = string.Empty;
 
@@ -83,9 +85,9 @@ internal sealed class ChangeRow
             LeverId = change.Op.LeverId,
             Scope = change.Op.Scope,
             Target = change.Op.Target,
-            Hive = change.Op.Hive,
-            KeyPath = change.Op.KeyPath,
-            ValueName = change.Op.ValueName,
+            Hive = change.Op.Address.Store,
+            KeyPath = change.Op.Address.Path,
+            ValueName = change.Op.Address.Name,
             OldKind = oldKind,
             OldData = oldData,
             NewKind = newKind,
@@ -106,9 +108,7 @@ internal sealed class ChangeRow
             AppDisplayName,
             Scope,
             Target,
-            Hive,
-            KeyPath,
-            ValueName,
+            new SettingAddress(Hive, KeyPath, ValueName),
             // The journal records only the value that was actually replaced;
             // the scan-time value it was planned against is not kept, because
             // nothing can act on it after the fact.

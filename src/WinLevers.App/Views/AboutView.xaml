@@ -64,7 +64,7 @@
           </Image.Source>
         </Image>
         <StackPanel Spacing="2" VerticalAlignment="Center">
-          <TextBlock Text="WinLevers" Style="{StaticResource PageTitleTextStyle}" />
+          <TextBlock Text="FlosForge WinLevers" Style="{StaticResource PageTitleTextStyle}" />
           <TextBlock x:Name="VersionText" Style="{StaticResource RowSecondaryTextStyle}" />
           <HyperlinkButton x:Name="AuthorLink" Padding="0" />
         </StackPanel>
@@ -85,9 +85,9 @@
           <StackPanel Spacing="8">
             <TextBlock Text="Why it exists" Style="{StaticResource SectionHeaderTextStyle}" />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="Windows lets you change an app's permissions and graphics preference one app at a time, across several Settings pages, and keeps no record of what you changed. On a machine with a couple of hundred installed apps that is an afternoon of clicking with no undo. I wanted to select all of them, decide once, see exactly what would be written before it was, and be able to put every change back. That is the whole app." />
+                       Text="Windows spreads its settings across Settings, Control Panel, the registry, services, the firewall and a dozen tools, and keeps no record of what you changed. I wanted one place to see them, change many at once, see exactly what would be written before it was, and be able to put every change back. It started with app permissions and grew from there." />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="A personal project by one person, free and open source under the MIT licence, with no warranty and no support — which is why every write is previewed and journaled, and every change that lands can be put back. It edits the registry, so the source is public for anyone to read: download a ready-made build from GitHub, or build it yourself from what you have read." />
+                       Text="A personal project by one person, free and open source under the MIT licence, with no warranty and no support — which is why every setting it writes is previewed, journaled and can be put back. It changes Windows, so the source is public for anyone to read: download a ready-made build from GitHub, or build it yourself from what you have read." />
           </StackPanel>
         </Border>
 
@@ -95,9 +95,9 @@
           <StackPanel Spacing="8">
             <TextBlock Text="What it does" Style="{StaticResource SectionHeaderTextStyle}" />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="Lists the apps it finds in one grid: desktop apps from Windows' uninstall records, and packaged apps once Windows has recorded a permission for them. For each privacy permission Windows keeps per app — location, camera, microphone, notifications, contacts, calendar and the rest — you can allow or deny any number of apps in one operation. For desktop apps it can also set which GPU Windows prefers when launching them. That is the full list: every change is a per-user value under HKCU, the same one Windows Settings edits, and it writes nothing machine-wide." />
+                       Text="App permissions for every app at once; environment variables and PATH; tweaks, services, power, notifications and network categories; what starts with Windows; firewall rules and packages; Defender; installed apps and updates; devices; disk space and cleanup; event logs; profiles to share settings. Per-user settings are changed as you; machine-wide ones, and policies, through one administrator prompt and a short-lived helper that shows the list again before it acts." />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="Every write is journaled with the value it replaced. Any change that landed can be put back, on its own or with its batch; a write that failed, or read back differently from what was written, is recorded as failed and left out of a revert." />
+                       Text="Every setting it writes is journaled with the value it replaced, and can be put back from History, on its own or with its batch. Actions that are not settings (installing updates, uninstalling apps, cleaning up files, device actions, saving the hosts file, DNS and Wi-Fi changes) cannot be undone that way, and say so before they run." />
           </StackPanel>
         </Border>
 
@@ -105,7 +105,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="What it never does" Style="{StaticResource SectionHeaderTextStyle}" />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="Write anything without showing you the exact list first. Skip the snapshot taken before every batch. Take ownership of a registry key it was not given access to. Write into a key whose shape it does not recognise. Overwrite a value you have changed elsewhere since — a revert shows the difference and leaves that value alone. Store its own settings in the registry it edits." />
+                       Text="Change a setting without showing you the exact list first, or do anything else without asking. Skip the snapshot taken before every batch. Take ownership of a registry key it was not given access to. Overwrite a value you have changed elsewhere since — a revert shows the difference and leaves that value alone. Run anything in the background while it is closed. Store its own settings in the registry it edits." />
           </StackPanel>
         </Border>
 
@@ -113,7 +113,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="What it collects" Style="{StaticResource SectionHeaderTextStyle}" />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="Nothing. The app has no network access: it sends no telemetry, checks for no updates and never contacts anything. Everything it reads stays on this machine, and the only files it writes are the ones listed below." />
+                       Text="Nothing. It sends no telemetry and never checks for its own updates. It goes on the network only when you press a button that says so: checking for app and Windows updates, the network scanner and tools, the DNS speed test, looking up host names on Connections (off by default), and the public address on System (one request to api.ipify.org). Everything it reads stays on this machine." />
           </StackPanel>
         </Border>
 
@@ -126,7 +126,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="Where it keeps things" Style="{StaticResource SectionHeaderTextStyle}" />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="Everything lives under %LOCALAPPDATA%\WinLevers: the journal of what changed on this machine, the pre-batch snapshots, the diagnostic log of what the application did, and its own settings. Full paths are on the Settings page. When something went wrong, the newest file in the log folder says what the application did." />
+                       Text="Everything lives under %LOCALAPPDATA%\WinLevers: the journal of what changed on this machine, the pre-batch snapshots, the diagnostic log, the update and uninstall logs, saved profiles, environment and default-app history, and its own settings. Uninstalling leaves them there. Full paths are on the Settings page. When something went wrong, the newest file in the log folder says what the application did." />
           </StackPanel>
         </Border>
 

@@ -20,6 +20,10 @@ public class AppInfoTests
     public void AVersionWithoutACommitShowsOnlyTheNumber()
     {
         Assert.Equal("Version 0.1.0", AppInfo.DescribeVersion("0.1.0", null));
+        Assert.Equal("0.2.0", AppInfo.ShortVersion("0.2.0+39acc3183f3e844626f2d4c34223b301a052898e", "0.2.0.0"));
+        Assert.Equal("0.2.0", AppInfo.ShortVersion(null, "0.2.0.0"));
+        Assert.Equal("0.2.1.3", AppInfo.ShortVersion(null, "0.2.1.3"));
+        Assert.Empty(AppInfo.ShortVersion(null, null));
     }
 
     [Fact]

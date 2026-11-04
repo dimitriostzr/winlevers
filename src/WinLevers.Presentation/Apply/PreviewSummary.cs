@@ -1,4 +1,5 @@
 using WinLevers.Core.Apply;
+using WinLevers.Core.Startup;
 
 namespace WinLevers.Presentation.Apply;
 
@@ -14,6 +15,23 @@ namespace WinLevers.Presentation.Apply;
 /// </remarks>
 public static class PreviewSummary
 {
+    /// <summary>Describes a plan, in the words that fit what it changes.</summary>
+    /// <remarks>Startup items are not apps, so a plan of them is counted as items.</remarks>
+    public static string Describe(BatchPlan plan)
+    {
+        if (plan.Ops.Count == 0 || !plan.Ops.All(op => StartupPlanner.IsStartupLever(op.LeverId)))
+        {
+            return Describe(plan.Preview);
+        }
+
+        var parts = new List<string> { Count(plan.Ops.Count, "startup item") + " will change" };
+
+        Add(parts, plan.Preview.AlreadyAtTargetCount, "already that way");
+        Add(parts, plan.Preview.NotApplicableAppCount, "cannot be switched");
+
+        return string.Join(" · ", parts);
+    }
+
     /// <summary>Describes a batch's preview counts.</summary>
     public static string Describe(BatchPreview preview)
     {

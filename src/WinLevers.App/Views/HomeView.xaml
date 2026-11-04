@@ -1,0 +1,306 @@
+<UserControl
+    x:Class="WinLevers.App.Views.HomeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:home="using:WinLevers.Presentation.Home"
+    xmlns:network="using:WinLevers.Presentation.Network"
+    xmlns:controls="using:WinLevers.App.Controls">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <services:StringToVisibilityConverter x:Key="TextVisible" />
+    <services:StateToneToBrushConverter x:Key="ToneBrush" />
+  </UserControl.Resources>
+
+  <ScrollViewer>
+    <StackPanel Padding="20,16" Spacing="18" MaxWidth="1320" HorizontalAlignment="Stretch">
+
+      <!-- Who and how things are, in one sentence. -->
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Spacing="4">
+          <TextBlock FontSize="26" FontWeight="SemiBold">
+            <Run Text="{x:Bind ViewModel.Greeting, Mode=OneWay}" />
+          </TextBlock>
+          <TextBlock Text="{x:Bind ViewModel.Summary, Mode=OneWay}" FontSize="15" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource RowSecondaryTextStyle}">
+            <Run Text="{x:Bind ViewModel.MachineName}" /><Run Text=" · everything here is read when Home opens" />
+          </TextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Button Click="CheckUpdates_Click" IsEnabled="{x:Bind ViewModel.CanCheck, Mode=OneWay}"
+                  Visibility="{x:Bind ViewModel.ShowUpdates, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon Glyph="&#xE895;" FontSize="13" />
+              <TextBlock Text="Check for updates" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="FullReportButton" Click="FullReport_Click" ToolTipService.ToolTip="Every area of WinLevers in one Markdown file">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon Glyph="&#xE9F9;" FontSize="13" />
+              <TextBlock x:Name="FullReportLabel" Text="Full report" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- The user's own way in: any page, one click. -->
+      <Border Style="{StaticResource CardBorderStyle}">
+        <StackPanel Spacing="10">
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+              <TextBlock Text="Shortcuts" Style="{StaticResource SectionHeaderTextStyle}" />
+              <TextBlock Text="Pin the pages you use most. Right-click a shortcut to remove it."
+                         Style="{StaticResource RowSecondaryTextStyle}"
+                         Visibility="{x:Bind Shortcuts.IsEmpty, Mode=OneWay, Converter={StaticResource BoolVisible}, ConverterParameter=Invert}" />
+              <TextBlock Text="Nothing pinned yet. Add the pages you open most, such as Connections or a permission, and they will be one click away here."
+                         Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+                         Visibility="{x:Bind Shortcuts.IsEmpty, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+            </StackPanel>
+            <DropDownButton x:Name="AddShortcutButton" Grid.Column="1" VerticalAlignment="Top">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon Glyph="&#xE718;" FontSize="13" />
+                <TextBlock Text="Add shortcut" />
+              </StackPanel>
+              <DropDownButton.Flyout>
+                <MenuFlyout x:Name="AddShortcutMenu" Placement="BottomEdgeAlignedRight" Opening="AddShortcutMenu_Opening" />
+              </DropDownButton.Flyout>
+            </DropDownButton>
+          </Grid>
+          <ItemsRepeater ItemsSource="{x:Bind Shortcuts.Pinned}">
+            <ItemsRepeater.Layout>
+              <UniformGridLayout MinItemWidth="210" MinColumnSpacing="10" MinRowSpacing="10" ItemsStretch="Fill" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+              <DataTemplate x:DataType="home:ShortcutItem">
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" Tag="{x:Bind Key}" Click="Shortcut_Click"
+                        ToolTipService.ToolTip="{x:Bind Area}">
+                  <Button.ContextFlyout>
+                    <MenuFlyout>
+                      <MenuFlyoutItem Text="Remove from Home" Tag="{x:Bind Key}" Click="RemoveShortcut_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77A;" /></MenuFlyoutItem.Icon>
+                      </MenuFlyoutItem>
+                    </MenuFlyout>
+                  </Button.ContextFlyout>
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" VerticalAlignment="Center" />
+                    <StackPanel>
+                      <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{x:Bind Area}" Style="{StaticResource RowSecondaryTextStyle}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+          </ItemsRepeater>
+        </StackPanel>
+      </Border>
+
+      <!-- Live while updates install, from whichever page started them. -->
+      <Border Style="{StaticResource CardBorderStyle}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+          <StackPanel Grid.Column="1" Spacing="6">
+            <TextBlock Text="{x:Bind ViewModel.ActivityText, Mode=OneWay}" TextWrapping="Wrap" />
+            <ProgressBar Value="{x:Bind ViewModel.ActivityPercent, Mode=OneWay}" Maximum="100"
+                         Visibility="{x:Bind ViewModel.IsUpdating, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+          </StackPanel>
+          <Button Grid.Column="2" Content="Open Updates" Click="OpenUpdates_Click" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- The numbers. Status rides on an icon and a word, never colour alone. -->
+      <ItemsRepeater ItemsSource="{x:Bind ViewModel.Tiles}">
+        <ItemsRepeater.Layout>
+          <UniformGridLayout MinItemWidth="190" MinColumnSpacing="12" MinRowSpacing="12" ItemsStretch="Fill" />
+        </ItemsRepeater.Layout>
+        <ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="home:HomeTile">
+            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    Padding="14,12" Height="112" Click="Tile_Click" Tag="{x:Bind Target}"
+                    ToolTipService.ToolTip="{x:Bind Caption}">
+              <Grid RowSpacing="2">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid ColumnSpacing="6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind Label}" Style="{StaticResource RowSecondaryTextStyle}" TextTrimming="CharacterEllipsis" />
+                  <FontIcon Grid.Column="1" Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{x:Bind Tone, Converter={StaticResource ToneBrush}}" />
+                </Grid>
+                <TextBlock Grid.Row="1" Text="{x:Bind Value}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="2" Text="{x:Bind Caption}" Style="{StaticResource RowSecondaryTextStyle}" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+      </ItemsRepeater>
+
+      <!-- This PC right now: the same last minute as the System page, and
+           gone with it when System is turned off. -->
+      <Border Style="{StaticResource CardBorderStyle}" Padding="16,12"
+              Visibility="{x:Bind ViewModel.ShowSystem, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+        <Grid ColumnSpacing="24" RowSpacing="6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <Grid Grid.ColumnSpan="3">
+            <TextBlock Text="This PC right now" Style="{StaticResource SectionHeaderTextStyle}" />
+            <HyperlinkButton Content="System" Click="OpenSystem_Click" HorizontalAlignment="Right" Padding="4,0" />
+          </Grid>
+          <StackPanel Grid.Row="1" Spacing="4">
+            <Grid>
+              <TextBlock Text="Processor" Style="{StaticResource RowSecondaryTextStyle}" />
+              <TextBlock Text="{x:Bind Live.CpuText, Mode=OneWay}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+            </Grid>
+            <controls:LineChart Height="64" Data="{x:Bind Live.CpuChart, Mode=OneWay}" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+            <Grid>
+              <TextBlock Text="{x:Bind Live.MemoryDetail, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" />
+              <TextBlock Text="{x:Bind Live.MemoryText, Mode=OneWay}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+            </Grid>
+            <controls:LineChart Height="64" Data="{x:Bind Live.MemoryChart, Mode=OneWay}" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
+            <Grid>
+              <TextBlock Text="Network" Style="{StaticResource RowSecondaryTextStyle}" />
+              <TextBlock HorizontalAlignment="Right" FontSize="13">
+                <Run Text="{x:Bind Live.DownText, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="in ·" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /> <Run Text="{x:Bind Live.UpText, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="out" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              </TextBlock>
+            </Grid>
+            <controls:LineChart Height="64" Data="{x:Bind Live.NetworkChart, Mode=OneWay}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="3*" />
+          <ColumnDefinition Width="2*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Spacing="16">
+        <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Needs attention" Style="{StaticResource SectionHeaderTextStyle}" />
+            <StackPanel Orientation="Horizontal" Spacing="8"
+                        Visibility="{x:Bind ViewModel.AllClear, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+              <FontIcon Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource StatePositiveBrush}" />
+              <TextBlock Text="All clear. Nothing needs a look right now." />
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Attention}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="home:AttentionItem">
+                  <Grid ColumnSpacing="12" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0"
+                              Foreground="{x:Bind Tone, Converter={StaticResource ToneBrush}}" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{x:Bind Detail}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="{x:Bind Action}" Tag="{x:Bind Target}" Click="Tile_Click" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- The doors into this PC, straight from the Firewall overview. -->
+        <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top"
+                Visibility="{x:Bind ViewModel.HasRemoteAccess, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+          <StackPanel Spacing="6">
+            <Grid>
+              <TextBlock Text="Remote access" Style="{StaticResource SectionHeaderTextStyle}" VerticalAlignment="Center" />
+              <HyperlinkButton Content="Firewall overview" HorizontalAlignment="Right" Click="OpenOverview_Click" />
+            </Grid>
+            <ItemsControl ItemsSource="{x:Bind ViewModel.RemoteAccess}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="network:ServiceCard">
+                  <Grid ColumnSpacing="10" Padding="0,6" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="200" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Center"
+                              Foreground="{x:Bind Tone, Converter={StaticResource ToneBrush}}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Service.Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{x:Bind StateText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                               ToolTipService.ToolTip="{x:Bind DetailText}" />
+                    <controls:SearchWebButton Grid.Column="3" Query="{x:Bind SearchQuery}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        </StackPanel>
+
+        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Recent activity" Style="{StaticResource SectionHeaderTextStyle}" />
+            <TextBlock Text="Nothing yet. Updates and changes made with WinLevers show up here." Style="{StaticResource RowSecondaryTextStyle}"
+                       TextWrapping="Wrap" Visibility="{x:Bind ViewModel.NoActivity, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Activity}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="home:ActivityItem">
+                  <Grid ColumnSpacing="10" Padding="0,5">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="13" VerticalAlignment="Top" Margin="0,3,0,0"
+                              Foreground="{x:Bind Tone, Converter={StaticResource ToneBrush}}" />
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{x:Bind Title}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextTrimming="CharacterEllipsis">
+                        <Run Text="{x:Bind WhenText}" /><Run Text=" · " /><Run Text="{x:Bind Detail}" />
+                      </TextBlock>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <HyperlinkButton Content="Update log" Padding="0" Click="OpenLog_Click"
+                               Visibility="{x:Bind ViewModel.ShowUpdateLog, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+              <HyperlinkButton Content="History" Padding="0" Click="OpenHistory_Click" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

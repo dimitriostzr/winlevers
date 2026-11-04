@@ -6,6 +6,7 @@ using WinLevers.Core.Registry;
 using WinLevers.Presentation.Apply;
 using WinLevers.Presentation.Filtering;
 using WinLevers.Presentation.Scanning;
+using WinLevers.Presentation.Settings;
 
 namespace WinLevers.Presentation.ViewModels;
 
@@ -32,22 +33,36 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <param name="isElevated">Whether machine-scope levers can be written.</param>
     /// <param name="systemRoot">Where Windows lives, for flagging system apps.</param>
     /// <param name="clock">The clock the "recently used" filter counts back from.</param>
+    /// <param name="features">Which areas and pages are on; all of them when not given.</param>
     public ShellViewModel(
         IRegistry registry,
         ApplyService apply,
         bool isElevated,
         string? systemRoot = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        Features? features = null)
     {
         _registry = registry;
         _apply = apply;
         _systemRoot = systemRoot;
         _clock = clock ?? TimeProvider.System;
         IsElevated = isElevated;
+        Features = features ?? new Features();
+        SelectedSection = MainSections[0];
+
+        // The pages are rebuilt from the scan already held: turning an area
+        // on or off reads nothing from the machine.
+        Features.Changed += (_, _) => BuildLenses();
     }
 
     /// <summary>Whether this process can write machine scope.</summary>
     public bool IsElevated { get; }
+
+    /// <summary>Which areas and pages the user has on.</summary>
+    public Features Features { get; }
+
+    /// <summary>Raised each time the pages are rebuilt: after a scan, and after an area or page is turned on or off.</summary>
+    public event EventHandler? PagesChanged;
 
     /// <summary>The scan every lens and filter is computed from.</summary>
     public MachineScan Scan { get; private set; } = MachineScan.Empty;
@@ -66,6 +81,116 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>The sidebar's search box.</summary>
     [ObservableProperty]
     public partial string LensSearch { get; set; } = string.Empty;
+
+    /// <summary>The areas of the app, at the top of the left-most column.</summary>
+    public IReadOnlyList<SectionViewModel> MainSections { get; } =
+    [
+        new(AppSection.Home, "Home", "Home", ""),
+        new(AppSection.SystemInfo, "System", "System information", ""),
+        new(AppSection.Storage, "Storage", "Storage", ""),
+        new(AppSection.Permissions, "Privacy", "Privacy & permissions", ""),
+        new(AppSection.Environment, "Environment", "Environment", ""),
+        new(AppSection.Tweaks, "Tweaks", "Tweaks", ""),
+        new(AppSection.Profiles, "Profiles", "Profiles", "\uE8F1"),
+        new(AppSection.Startup, "Startup", "Startup", ""),
+        new(AppSection.Tasks, "Tasks", "Scheduled tasks", ""),
+        new(AppSection.Firewall, "Firewall", "Firewall", ""),
+        new(AppSection.Defender, "Defender", "Microsoft Defender", ""),
+        new(AppSection.Network, "Network", "Network", ""),
+        new(AppSection.Devices, "Devices", "Devices", ""),
+        new(AppSection.Programs, "Apps", "Installed apps", ""),
+        new(AppSection.Updates, "Updates", "Updates", ""),
+        new(AppSection.Logs, "Logs", "Event logs", ""),
+    ];
+
+    /// <summary>The entries that belong to the whole app, at the bottom of the left-most column.</summary>
+    public IReadOnlyList<SectionViewModel> FooterSections { get; } =
+    [
+        new(AppSection.History, "History", "History", ""),
+        new(AppSection.Settings, "Settings", "Settings", ""),
+        new(AppSection.About, "About", "About", ""),
+    ];
+
+    /// <summary>The areas at the top of the column that are on and have a page to show.</summary>
+    public ObservableCollection<SectionViewModel> VisibleMainSections { get; } = [];
+
+    /// <summary>The areas at the bottom of the column that are on and have a page to show.</summary>
+    public ObservableCollection<SectionViewModel> VisibleFooterSections { get; } = [];
+
+    /// <summary>The pages other than the lever pages, in the order the column lists them.</summary>
+    /// <remarks>
+    /// The first four come before the lever pages, the rest after. Kept here
+    /// rather than only in <see cref="BuildLenses"/> so Settings can name a
+    /// page that is turned off, and so not among <see cref="Lenses"/>.
+    /// </remarks>
+    public static IReadOnlyList<(LensKind Kind, string Title)> FixedPages { get; } =
+    [
+        // First, so it is what the app opens on: the whole app at a glance.
+        (LensKind.Home, "Home"),
+
+        // The per-app area opens on its overview. All apps before the levers,
+        // because thirty permissions below it would push it out of sight.
+        (LensKind.Dashboard, "Overview"),
+        (LensKind.Privacy, "Privacy advisor"),
+        (LensKind.AllApps, "All apps"),
+
+        (LensKind.Variables, "Variables"),
+        (LensKind.Path, "PATH"),
+        (LensKind.EnvProfiles, "Changes and profiles"),
+        (LensKind.Tweaks, "Tweaks"),
+        (LensKind.Power, "Power"),
+        (LensKind.AppNotifications, "Notifications"),
+        (LensKind.RegImport, "Import .reg"),
+        (LensKind.ProfilesLibrary, "Saved profiles"),
+        (LensKind.ProfileEditor, "Build or edit"),
+        (LensKind.ProfileApply, "Review and apply"),
+        (LensKind.StartupSignIn, "At sign-in"),
+        (LensKind.StartupTasks, "Scheduled tasks"),
+        (LensKind.StartupServices, "Services"),
+        (LensKind.StartupShell, "Shell extensions"),
+        (LensKind.FirewallExposure, "Overview"),
+        (LensKind.FirewallConnections, "Connections"),
+        (LensKind.FirewallRules, "Rules"),
+        (LensKind.FirewallPackages, "Packages"),
+        (LensKind.DefenderOverview, "Overview"),
+        (LensKind.DefenderDetections, "Detections"),
+        (LensKind.DefenderEvents, "Log"),
+        (LensKind.NetworkScanner, "Scanner"),
+        (LensKind.NetworkTools, "Tools"),
+        (LensKind.NetworkDns, "DNS"),
+        (LensKind.NetworkHosts, "Hosts"),
+        (LensKind.NetworkWifi, "Wi-Fi"),
+        (LensKind.KnownNetworks, "Networks"),
+        (LensKind.StorageSpace, "Space"),
+        (LensKind.StorageCleanup, "Cleanup"),
+        (LensKind.AllDevices, "All devices"),
+        (LensKind.UsbHistory, "USB history"),
+        (LensKind.Bluetooth, "Bluetooth"),
+        (LensKind.Programs, "Installed"),
+        (LensKind.ProgramsRemoved, "Removed"),
+        (LensKind.DefaultApps, "Default apps"),
+        (LensKind.Updates, "Available"),
+        (LensKind.UpdateLog, "Log"),
+        (LensKind.UpdateChanges, "What changed"),
+        (LensKind.EventLogs, "Event logs"),
+        (LensKind.SystemInfo, "System information"),
+        (LensKind.History, "History"),
+        (LensKind.Journal, "Journal"),
+        (LensKind.AppLog, "App log"),
+        (LensKind.RestorePoints, "Restore points"),
+        (LensKind.Settings, "Settings"),
+        (LensKind.About, "About"),
+    ];
+
+    private const int PagesBeforeLevers = 4;
+
+    /// <summary>The open section; the middle column lists its pages.</summary>
+    [ObservableProperty]
+    public partial SectionViewModel SelectedSection { get; set; }
+
+    // The page last open in each section, by kind and lever, so returning to
+    // a section lands where the user left it, across a rescan too.
+    private readonly Dictionary<AppSection, (LensKind Kind, string? LeverId)> _lastPage = [];
 
     /// <summary>The rows the filters left visible, in the active lens.</summary>
     public ObservableCollection<AppRowViewModel> Rows { get; } = [];
@@ -370,11 +495,38 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnSelectedLensChanged(LensViewModel? value)
     {
+        if (value is not null)
+        {
+            _lastPage[value.Section] = (value.Kind, value.Lever?.Id);
+
+            // A page chosen from another page, such as a dashboard tile that
+            // opens a lever, brings its section with it.
+            if (SelectedSection.Kind != value.Section)
+            {
+                SelectedSection = SectionFor(value.Section);
+            }
+        }
+
         ApplyFilter();
         RecomputeLensActions();
     }
 
+    partial void OnSelectedSectionChanged(SectionViewModel value) => ApplyLensSearch();
+
     partial void OnLensSearchChanged(string value) => ApplyLensSearch();
+
+    /// <summary>Opens a section, on the page that was open there last, or its first page.</summary>
+    public void ShowSection(SectionViewModel section)
+    {
+        SelectedSection = section;
+
+        var last = _lastPage.GetValueOrDefault(section.Kind);
+
+        SelectedLens =
+            Lenses.FirstOrDefault(l => l.Section == section.Kind && l.Kind == last.Kind && l.Lever?.Id == last.LeverId)
+            ?? Lenses.FirstOrDefault(l => l.Section == section.Kind)
+            ?? SelectedLens;
+    }
 
     /// <summary>Chooses a lens by its lever, for a dashboard tile.</summary>
     public void ShowLens(ILever lever) =>
@@ -384,6 +536,9 @@ public sealed partial class ShellViewModel : ObservableObject
     public void Show(LensKind kind) =>
         SelectedLens = Lenses.FirstOrDefault(l => l.Kind == kind) ?? SelectedLens;
 
+    private SectionViewModel SectionFor(AppSection kind) =>
+        MainSections.Concat(FooterSections).First(s => s.Kind == kind);
+
     private void ApplyLensSearch()
     {
         var text = LensSearch.Trim();
@@ -392,8 +547,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
         foreach (var lens in Lenses)
         {
+            if (lens.Section != SelectedSection.Kind)
+            {
+                continue;
+            }
+
             // The fixed entries are always reachable; a search is for finding a
-            // lever among thirty, not for hiding the way to Settings.
+            // lever among thirty, not for hiding the way to the dashboard.
             if (text.Length == 0
                 || lens.Lever is null
                 || lens.Title.Contains(text, StringComparison.OrdinalIgnoreCase))
@@ -414,10 +574,21 @@ public sealed partial class ShellViewModel : ObservableObject
 
         Lenses.Clear();
 
-        // First, so it is what the app opens on: the machine at a glance
-        // before any one lever is chosen.
-        Lenses.Add(LensViewModel.Fixed(LensKind.Dashboard, "Dashboard"));
-        Lenses.Add(LensViewModel.Fixed(LensKind.Privacy, "Privacy advisor"));
+        // A page that is off, or in an area that is off, is not built at
+        // all, so nothing can open it: not a Home tile, not a shortcut, not
+        // a button on another page.
+        void AddFixed(IEnumerable<(LensKind Kind, string Title)> pages)
+        {
+            foreach (var (kind, title) in pages)
+            {
+                if (Features.IsOn(kind))
+                {
+                    Lenses.Add(LensViewModel.Fixed(kind, title));
+                }
+            }
+        }
+
+        AddFixed(FixedPages.Take(PagesBeforeLevers));
 
         // Battery first, then permissions, matching the sidebar in the design.
         // Within a group the machine's own order is kept: it is alphabetical for
@@ -425,6 +596,7 @@ public sealed partial class ShellViewModel : ObservableObject
         LeverCategory? previous = null;
 
         foreach (var lever in Scan.Levers
+            .Where(_ => Features.IsOn(LensKind.Lever))
             .OrderBy(l => l.Category == LeverCategory.Battery ? 0 : 1)
             .ThenBy(l => l.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
@@ -441,10 +613,11 @@ public sealed partial class ShellViewModel : ObservableObject
             Lenses.Add(lens);
         }
 
-        Lenses.Add(LensViewModel.Fixed(LensKind.AllApps, "All apps"));
-        Lenses.Add(LensViewModel.Fixed(LensKind.History, "History"));
-        Lenses.Add(LensViewModel.Fixed(LensKind.Settings, "Settings"));
-        Lenses.Add(LensViewModel.Fixed(LensKind.About, "About"));
+        AddFixed(FixedPages.Skip(PagesBeforeLevers));
+
+        // An area shows in the column only while it has a page to open.
+        ShowAreas(VisibleMainSections, MainSections);
+        ShowAreas(VisibleFooterSections, FooterSections);
 
         ApplyLensSearch();
 
@@ -453,5 +626,26 @@ public sealed partial class ShellViewModel : ObservableObject
             Lenses.FirstOrDefault(l => l.Lever?.Id == selectedId && selectedId is not null)
             ?? Lenses.FirstOrDefault(l => selectedId is null && l.Kind == selectedKind)
             ?? Lenses.FirstOrDefault();
+
+        PagesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowAreas(ObservableCollection<SectionViewModel> visible, IReadOnlyList<SectionViewModel> all)
+    {
+        var shown = all.Where(s => Lenses.Any(l => l.Section == s.Kind)).ToList();
+
+        // Left alone when nothing changed, so a rescan does not clear the
+        // column's selection and refill it under the pointer.
+        if (shown.SequenceEqual(visible))
+        {
+            return;
+        }
+
+        visible.Clear();
+
+        foreach (var section in shown)
+        {
+            visible.Add(section);
+        }
     }
 }

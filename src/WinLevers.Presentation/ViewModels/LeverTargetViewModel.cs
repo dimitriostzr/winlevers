@@ -15,6 +15,7 @@ public sealed partial class LeverTargetViewModel : ObservableObject
 {
     private readonly int _reach;
     private readonly int _selected;
+    private readonly bool _asksForApproval;
 
     internal LeverTargetViewModel(ILever lever, IReadOnlyList<AppIdentity> selection, bool isElevated)
     {
@@ -22,9 +23,10 @@ public sealed partial class LeverTargetViewModel : ObservableObject
         _selected = selection.Count;
         _reach = selection.Count(lever.AppliesTo);
 
-        // Machine scope is inert rather than hidden, so a user can see the
-        // setting exists and why they cannot have it yet.
-        IsTargetable = lever.Scope != LeverScope.Machine || isElevated;
+        // Machine scope is offered like any other lever. Applying it asks for
+        // administrator approval once per batch, so the panel says so up front
+        // rather than letting the UAC prompt be the first the user hears of it.
+        _asksForApproval = lever.Scope == LeverScope.Machine && !isElevated;
     }
 
     /// <summary>The lever this row edits.</summary>
@@ -36,19 +38,22 @@ public sealed partial class LeverTargetViewModel : ObservableObject
     /// <summary>The values the user may pick, without "leave unchanged".</summary>
     public IReadOnlyList<string> Choices => Lever.TargetableValues;
 
-    /// <summary>Whether this lever can be moved by this process.</summary>
-    public bool IsTargetable { get; }
-
     /// <summary>What the user chose, or null for leave unchanged.</summary>
     [ObservableProperty]
     public partial string? Target { get; set; }
 
     /// <summary>How much of the selection this lever actually reaches.</summary>
-    public string ReachText => !IsTargetable
-        ? "needs an elevated relaunch"
-        : _reach == 0
-            ? "applies to none of the selection"
-            : $"applies to {_reach} of {_selected} selected";
+    public string ReachText
+    {
+        get
+        {
+            var reach = _reach == 0
+                ? "applies to none of the selection"
+                : $"applies to {_reach} of {_selected} selected";
+
+            return _asksForApproval ? $"{reach} · asks for administrator approval" : reach;
+        }
+    }
 
     /// <summary>What a combo box shows for "do not touch this lever".</summary>
     public const string Unchanged = "Leave unchanged";
@@ -69,7 +74,7 @@ public sealed partial class LeverTargetViewModel : ObservableObject
     }
 
     /// <summary>The chosen target, or null when this lever contributes none.</summary>
-    internal string? EffectiveTarget => IsTargetable ? Target : null;
+    internal string? EffectiveTarget => Target;
 
     partial void OnTargetChanged(string? value) => OnPropertyChanged(nameof(SelectedChoice));
 }

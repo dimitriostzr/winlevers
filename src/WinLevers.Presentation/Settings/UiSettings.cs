@@ -33,6 +33,33 @@ public sealed class UiSettings
 
     /// <summary>Whether a row denied under the active lens is tinted red.</summary>
     public bool TintDeniedRows { get; set; } = true;
+
+    /// <summary>How the left-most column shows the areas.</summary>
+    public SidebarStyle Sidebar { get; set; } = SidebarStyle.IconsAndLabels;
+
+    /// <summary>How wide the column of an area's pages is, in pixels; the user drags it.</summary>
+    public double PagesColumnWidth { get; set; } = 272;
+
+    /// <summary>Whether apps an installer starts when it finishes are closed again after an update.</summary>
+    public bool CloseAppsAfterUpdate { get; set; } = true;
+
+    /// <summary>Seconds between samples on the Connections page.</summary>
+    public int ConnectionsRefreshSeconds { get; set; } = 2;
+
+    /// <summary>The pages pinned to Home, by <see cref="Home.Shortcuts"/> key.</summary>
+    public List<string> HomeShortcuts { get; set; } = [];
+
+    /// <summary>Which search engine the search buttons use.</summary>
+    public SearchEngine SearchEngine { get; set; } = SearchEngine.Google;
+
+    /// <summary>The app lock: its passcode's hash and when it locks.</summary>
+    public Lock.LockSettings Lock { get; set; } = new();
+
+    /// <summary>Which events show a Windows notification.</summary>
+    public Notifications.NotificationSettings Notifications { get; set; } = new();
+
+    /// <summary>The areas and pages turned off.</summary>
+    public FeatureSettings Features { get; set; } = new();
 }
 
 /// <summary>Loads and saves <see cref="UiSettings"/> as JSON.</summary>

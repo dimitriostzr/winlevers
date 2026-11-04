@@ -1,0 +1,112 @@
+<UserControl
+    x:Class="WinLevers.App.Views.UpdateLogView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:updates="using:WinLevers.Presentation.Updates">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <services:StateToneToBrushConverter x:Key="ToneBrush" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Update log" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" />
+      </StackPanel>
+      <controls:ExportButton x:Name="Export" Grid.Column="1" VerticalAlignment="Top" />
+    </Grid>
+
+    <TextBlock Grid.Row="1" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+               Text="Every update WinLevers has run, newest first: from which version to which, how it went, what winget, Windows Update or the Store said, and how long it took. Written as each update finishes, so a run that was stopped or cut short is here too." />
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+      <TextBox Width="280" Height="32" PlaceholderText="Find by name or id"
+               Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+      <CheckBox Content="Failed and skipped only" MinWidth="0" IsChecked="{x:Bind ViewModel.OnlyProblems, Mode=TwoWay}" />
+    </StackPanel>
+
+    <Grid Grid.Row="3" Padding="12,0,28,6" ColumnSpacing="10" BorderThickness="0,0,0,1"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="120" />
+        <ColumnDefinition Width="2*" />
+        <ColumnDefinition Width="1.4*" />
+        <ColumnDefinition Width="100" />
+        <ColumnDefinition Width="2*" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="WHEN" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="1" Text="UPDATE" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="2" Text="VERSION" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="3" Text="RESULT" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="4" Text="DETAILS" Style="{StaticResource TableHeaderTextStyle}" />
+    </Grid>
+
+    <TextBlock Grid.Row="4" Margin="12" Style="{StaticResource RowSecondaryTextStyle}"
+               Text="Nothing has been updated from WinLevers yet."
+               Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+
+    <ListView Grid.Row="4" ItemsSource="{x:Bind ViewModel.Rows}" services:RowShading.IsEnabled="True" Padding="0,0,16,0" SelectionMode="None">
+      <ListView.Resources>
+        <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="RowHoverBrush" />
+        <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="RowPressedBrush" />
+      </ListView.Resources>
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,5" />
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="updates:UpdateLogRow">
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="120" />
+              <ColumnDefinition Width="2*" />
+              <ColumnDefinition Width="1.4*" />
+              <ColumnDefinition Width="100" />
+              <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind WhenText}" Style="{StaticResource RowSecondaryTextStyle}" VerticalAlignment="Center" />
+            <!-- The search button has its own column, centred on the whole row. -->
+            <Grid Grid.Column="1" ColumnSpacing="6" VerticalAlignment="Center">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+                <TextBlock Text="{x:Bind DetailText}" Style="{StaticResource RowSecondaryTextStyle}" />
+              </StackPanel>
+              <controls:SearchWebButton Grid.Column="1" Query="{x:Bind SearchQuery}" />
+            </Grid>
+            <TextBlock Grid.Column="2" Text="{x:Bind VersionText}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Foreground="{x:Bind VersionTone, Converter={StaticResource ToneBrush}, ConverterParameter=Text}"
+                       ToolTipService.ToolTip="{x:Bind VersionText}" />
+            <Border Grid.Column="3" CornerRadius="3" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="{x:Bind ResultTone, Converter={StaticResource ToneBrush}, ConverterParameter=Fill}">
+              <TextBlock Text="{x:Bind ResultText}" FontSize="11" Foreground="{x:Bind ResultTone, Converter={StaticResource ToneBrush}}" />
+            </Border>
+            <TextBlock Grid.Column="4" Text="{x:Bind MessageText}" FontSize="12" VerticalAlignment="Center"
+                       TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</UserControl>

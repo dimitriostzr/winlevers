@@ -83,6 +83,62 @@ internal static class FileDialogs
         }
     }
 
+    /// <summary>Asks for a file and returns its path, without opening it.</summary>
+    /// <returns>The path, or null if the user cancelled.</returns>
+    public static async Task<string?> PickPathAsync(XamlRoot root, params string[] extensions)
+    {
+        try
+        {
+            var picker = new global::Windows.Storage.Pickers.FileOpenPicker
+            {
+                SuggestedStartLocation = global::Windows.Storage.Pickers.PickerLocationId.ComputerFolder,
+            };
+
+            foreach (var extension in extensions)
+            {
+                picker.FileTypeFilter.Add(extension);
+            }
+
+            ParentToWindow(picker);
+
+            var file = await picker.PickSingleFileAsync();
+
+            return file?.Path is { Length: > 0 } path ? path : null;
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Log("PickPath", exception);
+            await MessageAsync(root, "Could not choose the file", exception.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Asks for a folder and returns its path.</summary>
+    /// <returns>The path, or null if the user cancelled.</returns>
+    public static async Task<string?> PickFolderAsync(XamlRoot root)
+    {
+        try
+        {
+            var picker = new global::Windows.Storage.Pickers.FolderPicker
+            {
+                SuggestedStartLocation = global::Windows.Storage.Pickers.PickerLocationId.ComputerFolder,
+            };
+
+            picker.FileTypeFilter.Add("*");
+            ParentToWindow(picker);
+
+            var folder = await picker.PickSingleFolderAsync();
+
+            return folder?.Path is { Length: > 0 } path ? path : null;
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Log("PickFolder", exception);
+            await MessageAsync(root, "Could not choose the folder", exception.Message);
+            return null;
+        }
+    }
+
     /// <summary>A one-button dialog.</summary>
     public static Task MessageAsync(XamlRoot root, string title, string message) =>
         new ContentDialog

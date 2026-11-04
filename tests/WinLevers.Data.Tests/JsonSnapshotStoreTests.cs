@@ -1,5 +1,6 @@
 using WinLevers.Core.Apply;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 using WinLevers.Data.Snapshots;
 using Xunit;
 
@@ -100,15 +101,15 @@ public sealed class JsonSnapshotStoreTests : IDisposable
         var store = new JsonSnapshotStore(_root);
         var saved = new Snapshot(Guid.NewGuid(), DateTimeOffset.UtcNow,
         [
-            new SnapshotEntry(RegistryHive.LocalMachine, @"Software\Deep\Key", "name",
+            new SnapshotEntry(SettingAddress.Registry(RegistryHive.LocalMachine, @"Software\Deep\Key", "name"),
                 RegistryValue.String("x")),
         ]);
 
         var entry = Assert.Single(store.Load(store.Save(saved)).Entries);
 
-        Assert.Equal(RegistryHive.LocalMachine, entry.Hive);
-        Assert.Equal(@"Software\Deep\Key", entry.KeyPath);
-        Assert.Equal("name", entry.ValueName);
+        Assert.Equal(RegistryHive.LocalMachine, entry.Address.Hive);
+        Assert.Equal(@"Software\Deep\Key", entry.Address.Path);
+        Assert.Equal("name", entry.Address.Name);
     }
 
     [Fact]
@@ -123,5 +124,5 @@ public sealed class JsonSnapshotStoreTests : IDisposable
         new(Guid.NewGuid(), new DateTimeOffset(2026, 9, 7, 12, 0, 0, TimeSpan.Zero), entries);
 
     private static SnapshotEntry Entry(string name, RegistryValue? value) =>
-        new(RegistryHive.CurrentUser, @"Software\Test", name, value);
+        new(SettingAddress.Registry(RegistryHive.CurrentUser, @"Software\Test", name), value);
 }

@@ -54,14 +54,14 @@ internal static class PreviewFlow
 
         body.Children.Add(new TextBlock
         {
-            Text = "Undo this from History.",
+            Text = result.OkCount > 0 ? "Undo this from History." : "Nothing was changed.",
             FontSize = 12,
             Opacity = 0.7,
         });
 
         await new ContentDialog
         {
-            Title = result.FailCount == 0 ? "Changes applied" : "Applied with failures",
+            Title = result.FailCount == 0 ? "Changes applied" : result.OkCount == 0 ? "Nothing was applied" : "Applied with failures",
             Content = body,
             CloseButtonText = "OK",
         }.In(root).ShowAsync();

@@ -44,7 +44,6 @@
 
               <ComboBox Grid.Column="1"
                         HorizontalAlignment="Stretch"
-                        IsEnabled="{x:Bind IsTargetable}"
                         ItemsSource="{x:Bind ChoicesWithUnchanged}"
                         SelectedItem="{x:Bind SelectedChoice, Mode=TwoWay}" />
             </Grid>

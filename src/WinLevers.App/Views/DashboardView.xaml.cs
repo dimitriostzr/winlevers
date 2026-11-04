@@ -40,6 +40,25 @@ public sealed partial class DashboardView : UserControl
     private async void ExportMarkdown_Click(object sender, RoutedEventArgs e) =>
         await FileDialogs.SaveTextAsync(XamlRoot, "Markdown", ".md", ViewModel.SuggestedFileName, _ => ViewModel.Markdown());
 
+    // Built before the save dialog opens: areas not yet opened are read
+    // first, and Startup checks every signature, which takes a few seconds.
+    private async void FullReport_Click(object sender, RoutedEventArgs e)
+    {
+        var label = FullReportButton.Content;
+        FullReportButton.IsEnabled = false;
+        FullReportButton.Content = "Reading everything…";
+
+        try
+        {
+            await ReportExport.FullAsync(XamlRoot);
+        }
+        finally
+        {
+            FullReportButton.Content = label;
+            FullReportButton.IsEnabled = true;
+        }
+    }
+
     // Named for the file the user picks, so a profile saved as "laptop.json"
     // is called "laptop" inside as well.
     private async void SaveProfile_Click(object sender, RoutedEventArgs e) =>

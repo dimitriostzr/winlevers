@@ -95,31 +95,30 @@ public class BulkEditViewModelTests
     }
 
     [Fact]
-    public void AMachineScopeLeverIsInertUntilTheProcessIsElevated()
+    public void AMachineScopeLeverSaysItWillAskForAdministratorApproval()
     {
-        // D3: no ownership seizure and no silent failure. The restriction lives
-        // in the panel so the preview cannot disagree with what was clicked.
+        // The UAC prompt must not be the first the user hears of it.
         var panel = new BulkEditViewModel([new FakeMachineLever()], [Desktop(@"C:\Apps\a.exe")], isElevated: false);
 
-        Assert.False(panel.Levers[0].IsTargetable);
-        Assert.Equal("needs an elevated relaunch", panel.Levers[0].ReachText);
+        Assert.Equal("applies to 1 of 1 selected · asks for administrator approval", panel.Levers[0].ReachText);
     }
 
     [Fact]
-    public void AMachineScopeLeverBecomesTargetableOnceElevated()
+    public void AnElevatedAppHasNoApprovalToAskFor()
     {
         var panel = new BulkEditViewModel([new FakeMachineLever()], [Desktop(@"C:\Apps\a.exe")], isElevated: true);
 
-        Assert.True(panel.Levers[0].IsTargetable);
+        Assert.Equal("applies to 1 of 1 selected", panel.Levers[0].ReachText);
     }
 
     [Fact]
-    public void AnUntargetableLeverCannotContributeATargetEvenIfOneIsSet()
+    public void AMachineScopeLeverContributesItsTargetWithoutElevation()
     {
+        // The administrator helper makes the change; the app need not be elevated.
         var panel = new BulkEditViewModel([new FakeMachineLever()], [Desktop(@"C:\Apps\a.exe")], isElevated: false);
         panel.Levers[0].Target = "On";
 
-        Assert.Empty(panel.Targets);
+        Assert.Equal("On", Assert.Single(panel.Targets).Value);
     }
 
     [Fact]

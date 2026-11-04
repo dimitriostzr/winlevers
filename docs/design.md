@@ -32,7 +32,8 @@ below is the summary; each affected section also carries a note. As of
 - Only the ConsentStore permission levers and the GPU preference lever are
   built. Background activity and startup are not (D1). No machine-scope lever
   exists yet; the elevation check and the bulk-edit gating are in place for
-  when one does (D3).
+  when one does (D3). *(As of 0.1.0. Version 0.2.0 added machine-scope
+  changes through an administrator helper; see the architecture.)*
 - The snapshot covers the values a batch is about to write, not every managed
   value on the machine (D4). *Snapshot restore* is not built: the store can
   load a file, but nothing in the shell or the CLI restores one.

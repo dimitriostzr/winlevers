@@ -24,10 +24,10 @@
        informational version on its own, which is what the About page shows as
        the build. -->
   <PropertyGroup>
-    <Version>0.1.0</Version>
-    <Authors>Dimitrios T</Authors>
-    <Product>WinLevers</Product>
-    <Copyright>Copyright (c) 2026 Dimitrios T</Copyright>
+    <Version>0.2.1</Version>
+    <Authors>FlosForge (Dimitrios T)</Authors>
+    <Product>FlosForge WinLevers</Product>
+    <Copyright>Copyright (c) 2026 FlosForge (Dimitrios T)</Copyright>
     <RepositoryUrl>https://github.com/dimitriostzr/winlevers</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>

@@ -13,4 +13,13 @@ public sealed record BatchPlan(
 {
     /// <summary>A batch that does nothing.</summary>
     public static BatchPlan Empty { get; } = new([], [], BatchPreview.Empty);
+
+    /// <summary>Whether the machine-scope ops run first, and the user-scope ops only if they all land.</summary>
+    /// <remarks>
+    /// For a batch whose two halves depend on each other, such as a PATH entry
+    /// moved between the user and machine PATH. Without it, a declined UAC
+    /// prompt would leave the user half removed and the machine half never
+    /// added.
+    /// </remarks>
+    public bool MachineFirst { get; init; }
 }

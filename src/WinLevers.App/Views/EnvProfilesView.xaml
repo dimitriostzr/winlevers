@@ -1,0 +1,96 @@
+<UserControl
+    x:Class="WinLevers.App.Views.EnvProfilesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:env="using:WinLevers.Presentation.EnvVars">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <services:StringToVisibilityConverter x:Key="TextVisible" />
+  </UserControl.Resources>
+
+  <ScrollViewer Padding="0,0,16,0">
+    <StackPanel Padding="16,12" Spacing="14">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Changes and profiles" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" FontSize="13" TextWrapping="Wrap"
+                   Visibility="{x:Bind ViewModel.Status, Mode=OneWay, Converter={StaticResource TextVisible}}" />
+      </StackPanel>
+
+      <!-- What installers did since WinLevers last looked. -->
+      <Border Style="{StaticResource CardBorderStyle}" Padding="16,12">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Changed since you last looked" Style="{StaticResource SectionHeaderTextStyle}" />
+          <TextBlock Text="{x:Bind ViewModel.ChangesSummary, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+          <ListView x:Name="ChangeList" ItemsSource="{x:Bind ViewModel.Changes}" SelectionMode="Multiple" services:RowShading.IsEnabled="True" MaxHeight="420"
+                    Visibility="{x:Bind ViewModel.HasChanges, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+            <ListView.ItemContainerStyle>
+              <Style TargetType="ListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Padding" Value="12,6" />
+              </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+              <DataTemplate x:DataType="env:EnvChangeRow">
+                <Grid ColumnSpacing="10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind Title}" Style="{StaticResource RowPrimaryTextStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{x:Bind Kind}" Style="{StaticResource RowSecondaryTextStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{x:Bind Detail}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </Grid>
+              </DataTemplate>
+            </ListView.ItemTemplate>
+          </ListView>
+          <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasChanges, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+            <Button Content="Put the selected back…" Click="PutBack_Click" ToolTipService.ToolTip="Undo the selected changes, after the same review as any edit" />
+            <Button Content="These are fine" Click="Accept_Click" ToolTipService.ToolTip="Compare with the environment as it is now from here on" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Named copies to load later, or on another PC. -->
+      <Border Style="{StaticResource CardBorderStyle}" Padding="16,12">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Profiles" Style="{StaticResource SectionHeaderTextStyle}" />
+          <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+                     Text="Save your variables as a profile, and load one later to set them back, or on another PC after importing it. Loading shows exactly what changes before anything is saved, and is undone from History like any edit." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Width="260" Header="New profile" PlaceholderText="Work setup" Text="{x:Bind ViewModel.NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <CheckBox Content="Include everyone's variables" MinWidth="0" VerticalAlignment="Bottom" IsChecked="{x:Bind ViewModel.IncludeMachine, Mode=TwoWay}"
+                      ToolTipService.ToolTip="Loading them later needs administrator rights" />
+            <Button Content="Save profile" Click="Save_Click" VerticalAlignment="Bottom" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{x:Bind ViewModel.Profiles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="env:EnvProfileRow">
+                <Grid ColumnSpacing="8" Padding="0,6" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{x:Bind Profile.Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+                    <TextBlock Text="{x:Bind Detail}" Style="{StaticResource RowSecondaryTextStyle}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Load…" Click="Load_Click" VerticalAlignment="Center" />
+                  <Button Grid.Column="2" Content="Delete" Click="Delete_Click" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <CheckBox Content="When loading, also remove variables the profile does not have" MinWidth="0" IsChecked="{x:Bind ViewModel.Exact, Mode=TwoWay}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Export profiles…" Click="Export_Click" />
+            <Button Content="Import profiles…" Click="Import_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

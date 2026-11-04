@@ -1,0 +1,103 @@
+<UserControl
+    x:Class="WinLevers.App.Views.KnownNetworksView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:network="using:WinLevers.Presentation.Network">
+
+  <UserControl.Resources>
+    <services:StringToVisibilityConverter x:Key="TextVisible" />
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Networks" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <controls:ExportButton x:Name="Export" />
+        <Button Height="32" Click="Refresh_Click">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE72C;" FontSize="13" />
+            <TextBlock Text="Check again" />
+          </StackPanel>
+        </Button>
+        <Button Height="32" Style="{StaticResource AccentButtonStyle}" Click="Apply_Click" IsEnabled="{x:Bind ViewModel.HasChanges, Mode=OneWay}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE73E;" FontSize="13" />
+            <TextBlock Text="Apply changes…" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Grid.Row="1" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+               Text="Every network this PC has joined, Wi-Fi or cable, and how far it trusts each. Public keeps the PC hidden from other devices and applies the firewall's public rules: right for cafés, hotels and trains. Private lets devices on it find this PC, for sharing and casting: for home and trusted work networks. Windows asks for administrator rights to change it, the change is journaled, and History puts it back. A work domain's network is set by the domain." />
+
+    <Grid Grid.Row="2" Padding="12,0,28,6" ColumnSpacing="12" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="180" />
+        <ColumnDefinition Width="150" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Grid.Column="1" Text="NETWORK" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="2" Text="USED" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="3" Text="CATEGORY" Style="{StaticResource TableHeaderTextStyle}" />
+    </Grid>
+
+    <controls:SkeletonList Grid.Row="3" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Cells="2" />
+    <ListView Grid.Row="3" ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None" Padding="0,0,16,0" services:RowShading.IsEnabled="True">
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,5" />
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="network:KnownNetworkRow">
+          <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="180" />
+              <ColumnDefinition Width="150" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind Network.Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+              <TextBlock Text="{x:Bind Network.Description}" Style="{StaticResource RowSecondaryTextStyle}"
+                         Visibility="{x:Bind Network.Description, Converter={StaticResource TextVisible}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind WhenText}" FontSize="12" />
+              <TextBlock Text="{x:Bind CreatedText}" Style="{StaticResource RowSecondaryTextStyle}" />
+            </StackPanel>
+            <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectedIndex="{x:Bind ChoiceIndex, Mode=TwoWay}"
+                      IsEnabled="{x:Bind CanChange}" AutomationProperties.Name="{x:Bind Network.Name}"
+                      Visibility="{x:Bind CanChange, Converter={StaticResource BoolVisible}}">
+              <ComboBoxItem Content="Public" />
+              <ComboBoxItem Content="Private" />
+            </ComboBox>
+            <TextBlock Grid.Column="3" Text="Work domain" Style="{StaticResource RowSecondaryTextStyle}" VerticalAlignment="Center"
+                       Visibility="{x:Bind IsDomain, Converter={StaticResource BoolVisible}}" />
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</UserControl>

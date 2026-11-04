@@ -21,7 +21,7 @@
       <StackPanel Spacing="14">
 
         <TextBlock Style="{StaticResource RowPrimaryTextStyle}" TextWrapping="Wrap"
-                   Text="WinLevers edits the Windows registry. It writes only per-user values under HKCU — the same ones the Windows Settings app edits — and it writes nothing until you have previewed and confirmed the exact list. Even so, changing app permissions and graphics preferences in bulk can stop applications working the way you expect." />
+                   Text="WinLevers edits the Windows registry. Most of what it changes is per-user, the same settings the Windows Settings app edits; a change that affects the whole machine asks for administrator approval each time. It changes nothing until you have previewed and confirmed the exact list. Even so, changing app permissions and graphics preferences in bulk can stop applications working the way you expect." />
 
         <Border Style="{StaticResource CardBorderStyle}">
           <StackPanel Spacing="8">
@@ -30,7 +30,7 @@
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
                        Text="Before your first batch, create a full System Restore point so the whole machine can be rolled back if something goes wrong. WinLevers journals every write and can put individual changes back, but a restore point is the wider safety net it cannot provide." />
             <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap"
-                       Text="The button below opens the Windows System Protection page, where Create… makes the restore point. WinLevers does not create one for you, and cannot: that is a machine-wide operation and this app writes nothing machine-wide." />
+                       Text="The button below opens the Windows System Protection page, where Create… makes the restore point. WinLevers does not create one for you: a restore point covers far more than the settings WinLevers manages, and making one is your decision." />
             <Button x:Name="RestorePointButton" Content="Open System Protection"
                     Click="OpenRestorePoint_Click" HorizontalAlignment="Left" />
             <TextBlock x:Name="RestorePointError" Style="{StaticResource RowSecondaryTextStyle}"

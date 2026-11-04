@@ -1,0 +1,129 @@
+<UserControl
+    x:Class="WinLevers.App.Views.TweaksView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:core="using:WinLevers.Core.Tweaks"
+    xmlns:tweaks="using:WinLevers.Presentation.Tweaks">
+
+  <UserControl.Resources>
+    <services:StateToneToBrushConverter x:Key="ToneBrush" />
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <CollectionViewSource x:Name="Grouped" IsSourceGrouped="True" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Tweaks" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <controls:ExportButton x:Name="Export" />
+        <Button Style="{StaticResource AccentButtonStyle}" Content="Turn the ticked on…" Click="On_Click" />
+        <Button Content="Turn the ticked off…" Click="Off_Click" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Grid.Row="1" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+               Text="Well-known changes to how Windows behaves, each a few registry values. Tick some, or a package, and turn them on or off: you see every value before it is written, the change is journaled, and History puts it back. Off writes Windows' own default back. Hover a tweak to see the values it sets." />
+
+    <!-- Packages tick a set at once. -->
+    <ItemsRepeater Grid.Row="2" ItemsSource="{x:Bind ViewModel.Packages}">
+      <ItemsRepeater.Layout>
+        <UniformGridLayout MinItemWidth="260" MinColumnSpacing="10" MinRowSpacing="10" ItemsStretch="Fill" />
+      </ItemsRepeater.Layout>
+      <ItemsRepeater.ItemTemplate>
+        <DataTemplate x:DataType="core:TweakPackage">
+          <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,8" Tag="{x:Bind}" Click="Package_Click"
+                  ToolTipService.ToolTip="Tick this package's tweaks">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
+              <TextBlock Text="{x:Bind Description}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsRepeater.ItemTemplate>
+    </ItemsRepeater>
+
+    <!-- Seventy tweaks need a way to find one: by words, category or state. -->
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12">
+      <TextBox Width="280" Height="32" PlaceholderText="Find a tweak, or a registry value"
+               Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+      <ComboBox Height="32" MinWidth="170" ItemsSource="{x:Bind ViewModel.Categories}"
+                SelectedIndex="{x:Bind ViewModel.CategoryIndex, Mode=TwoWay}" ToolTipService.ToolTip="Which category" />
+      <ComboBox Height="32" MinWidth="130" SelectedIndex="{x:Bind ViewModel.StateIndex, Mode=TwoWay}" ToolTipService.ToolTip="Which tweaks">
+        <ComboBoxItem Content="On and off" />
+        <ComboBoxItem Content="Only on" />
+        <ComboBoxItem Content="Only off" />
+      </ComboBox>
+    </StackPanel>
+
+    <Grid Grid.Row="4" Padding="12,0,28,6" ColumnSpacing="10" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="32" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="90" />
+      </Grid.ColumnDefinitions>
+      <controls:SelectAllCheckBox Items="{x:Bind ViewModel.VisibleRows}" Path="IsTicked" />
+      <TextBlock Grid.Column="1" Text="TWEAK" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="2" Text="NOW" Style="{StaticResource TableHeaderTextStyle}" />
+    </Grid>
+
+    <TextBlock Grid.Row="5" Margin="12" Style="{StaticResource RowSecondaryTextStyle}" Text="No tweak matches."
+               Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+
+    <ListView Grid.Row="5" ItemsSource="{x:Bind Grouped.View, Mode=OneWay}" services:RowShading.IsEnabled="True" Padding="0,0,16,0" SelectionMode="None">
+      <ListView.GroupStyle>
+        <GroupStyle>
+          <GroupStyle.HeaderTemplate>
+            <DataTemplate x:DataType="tweaks:TweakGroup">
+              <TextBlock Text="{x:Bind Key}" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,8,0,0" />
+            </DataTemplate>
+          </GroupStyle.HeaderTemplate>
+        </GroupStyle>
+      </ListView.GroupStyle>
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,6" />
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="tweaks:TweakRow">
+          <Grid ColumnSpacing="10" ToolTipService.ToolTip="{x:Bind ValuesText}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="32" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="90" />
+            </Grid.ColumnDefinitions>
+            <CheckBox MinWidth="0" VerticalAlignment="Center" IsChecked="{x:Bind IsTicked, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Tweak.Name}" />
+            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind Tweak.Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+              <TextBlock Text="{x:Bind Tweak.Description}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+              <TextBlock Text="{x:Bind Detail}" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
+            <Border Grid.Column="2" CornerRadius="3" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="{x:Bind StateTone, Mode=OneWay, Converter={StaticResource ToneBrush}, ConverterParameter=Fill}">
+              <TextBlock Text="{x:Bind StateText, Mode=OneWay}" FontSize="11" Foreground="{x:Bind StateTone, Mode=OneWay, Converter={StaticResource ToneBrush}}" />
+            </Border>
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</UserControl>

@@ -64,11 +64,11 @@ public class PlanRoundTripTests
         {
             if (op.NewValue is null)
             {
-                registry.DeleteValue(op.Hive, op.KeyPath, op.ValueName);
+                registry.DeleteValue(op.Address.Hive, op.Address.Path, op.Address.Name);
             }
             else
             {
-                registry.SetValue(op.Hive, op.KeyPath, op.ValueName, op.NewValue);
+                registry.SetValue(op.Address.Hive, op.Address.Path, op.Address.Name, op.NewValue);
             }
         }
     }
@@ -83,11 +83,11 @@ public class PlanRoundTripTests
         {
             if (op.OldValue is null)
             {
-                registry.DeleteValue(op.Hive, op.KeyPath, op.ValueName);
+                registry.DeleteValue(op.Address.Hive, op.Address.Path, op.Address.Name);
             }
             else
             {
-                registry.SetValue(op.Hive, op.KeyPath, op.ValueName, op.OldValue);
+                registry.SetValue(op.Address.Hive, op.Address.Path, op.Address.Name, op.OldValue);
             }
         }
     }

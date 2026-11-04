@@ -1,0 +1,91 @@
+<UserControl
+    x:Class="WinLevers.App.Views.AppNotificationsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:tweaks="using:WinLevers.Presentation.Tweaks">
+
+  <UserControl.Resources>
+    <services:StringToVisibilityConverter x:Key="TextVisible" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Notifications" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <HyperlinkButton Content="Notifications in Settings" NavigateUri="ms-settings:notifications" />
+        <controls:ExportButton x:Name="Export" />
+        <Button Height="32" Click="Reset_Click" Content="Undo choices" ToolTipService.ToolTip="Put every switch back to what Windows has now" />
+        <Button Height="32" Style="{StaticResource AccentButtonStyle}" Click="Apply_Click" IsEnabled="{x:Bind ViewModel.HasChanges, Mode=OneWay}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE73E;" FontSize="13" />
+            <TextBlock Text="Apply changes…" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Grid.Row="1" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+               Text="Every app that has sent a notification on this PC, as Settings lists them, with its own switch. Switch the ones you do not want off and apply: the change is journaled and History puts it back. Notifications as a whole, the lock screen and sounds are tweaks in the Notifications group." />
+
+    <InfoBar Grid.Row="2" Severity="Warning" IsClosable="False" IsOpen="True" Message="{x:Bind ViewModel.AllOffNote, Mode=OneWay}"
+             Visibility="{x:Bind ViewModel.AllOffNote, Mode=OneWay, Converter={StaticResource TextVisible}}" />
+
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12">
+      <TextBox Width="280" Height="32" PlaceholderText="Find an app" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+      <HyperlinkButton Content="All shown on" Click="AllOn_Click" />
+      <HyperlinkButton Content="All shown off" Click="AllOff_Click" />
+    </StackPanel>
+
+    <Grid Grid.Row="4" Padding="12,0,28,6" ColumnSpacing="12" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="APP" Style="{StaticResource TableHeaderTextStyle}" />
+      <TextBlock Grid.Column="1" Text="NOTIFICATIONS" Style="{StaticResource TableHeaderTextStyle}" />
+    </Grid>
+
+    <ListView Grid.Row="5" ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None" Padding="0,0,16,0" services:RowShading.IsEnabled="True">
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,4" />
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="tweaks:NotificationAppRow">
+          <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="{x:Bind Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+              <TextBlock Text="{x:Bind Detail}" Style="{StaticResource RowSecondaryTextStyle}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="On" OffContent="Off" VerticalAlignment="Center"
+                          IsOn="{x:Bind On, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Name}" />
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</UserControl>

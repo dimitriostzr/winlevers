@@ -1,6 +1,7 @@
 using WinLevers.Core.Apps;
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 
 namespace WinLevers.Core.Battery;
 
@@ -130,9 +131,7 @@ public sealed class GpuPreferenceLever : ILever
                 AppDisplayName: app.DisplayName,
                 Scope: Scope,
                 Target: target,
-                Hive: RegistryHive.CurrentUser,
-                KeyPath: KeyPath,
-                ValueName: target,
+                Address: SettingAddress.Registry(RegistryHive.CurrentUser, KeyPath, target),
                 // Carried verbatim rather than rebuilt, so a revert restores the
                 // exact bytes including any sibling directive and the original
                 // value kind.

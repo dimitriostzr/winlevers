@@ -14,11 +14,14 @@ public sealed record ThirdPartyNotice(string Name, string License, Uri Url);
 /// </remarks>
 public static class AppInfo
 {
-    /// <summary>The product name.</summary>
-    public const string Name = "WinLevers";
+    /// <summary>The product name: a FlosForge app.</summary>
+    public const string Name = "FlosForge WinLevers";
+
+    /// <summary>The short name the app uses for itself in sentences.</summary>
+    public const string ShortName = "WinLevers";
 
     /// <summary>Who built it.</summary>
-    public const string Author = "Dimitrios T";
+    public const string Author = "FlosForge (Dimitrios T)";
 
     /// <summary>Where the author is on GitHub.</summary>
     public const string AuthorUrl = "https://github.com/dimitriostzr";
@@ -49,7 +52,28 @@ public static class AppInfo
         new("SQLitePCLRaw", "Apache-2.0", new Uri("https://github.com/ericsink/SQLitePCL.raw")),
         new("SQLite", "Public domain", new Uri("https://sqlite.org/")),
         new("Microsoft.Extensions.DependencyInjection", "MIT", new Uri("https://github.com/dotnet/runtime")),
+        new("System.Diagnostics.EventLog", "MIT", new Uri("https://github.com/dotnet/runtime")),
+        new("C#/WinRT", "MIT", new Uri("https://github.com/microsoft/CsWinRT")),
+        new("Microsoft Edge WebView2 SDK", "Microsoft licence (BSD-style)", new Uri("https://aka.ms/webview2")),
     ];
+
+    /// <summary>The version number alone, "0.2.0", for the title bar; empty when unknown.</summary>
+    /// <remarks>The build after the plus sign is left to the tooltip and the About page, and an assembly version's fourth part, always 0, is dropped.</remarks>
+    public static string ShortVersion(string? informational, string? assemblyVersion)
+    {
+        var value = string.IsNullOrWhiteSpace(informational) ? assemblyVersion : informational;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        var plus = value.IndexOf('+');
+        var number = plus < 0 ? value : value[..plus];
+        var parts = number.Split('.');
+
+        return parts.Length == 4 && parts[3] == "0" ? string.Join('.', parts[..3]) : number;
+    }
 
     /// <summary>The version line: number, and the build when there is one.</summary>
     /// <remarks>

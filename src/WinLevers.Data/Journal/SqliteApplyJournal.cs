@@ -167,6 +167,38 @@ public sealed class SqliteApplyJournal : IApplyJournal, IDisposable
             .Select(row => row.ToResult()),
     ];
 
+    /// <summary>The latest writes across every batch, newest first, for browsing the journal.</summary>
+    /// <remarks>
+    /// Ordered by row id, which is the order the writes were made in, so no
+    /// date has to be compared in SQL.
+    /// </remarks>
+    public IReadOnlyList<JournalEntry> Entries(int limit = 5000)
+    {
+        var rows = _context.Changes
+            .AsNoTracking()
+            .OrderByDescending(c => c.Id)
+            .Take(limit)
+            .ToList();
+
+        var ids = rows.Select(r => r.BatchId).Distinct().ToList();
+        var batches = _context.Batches
+            .AsNoTracking()
+            .Where(b => ids.Contains(b.Id))
+            .Select(b => new { b.Id, b.Kind, b.RevertedBy })
+            .ToDictionary(b => b.Id);
+
+        return
+        [
+            .. rows.Select(r => new JournalEntry(
+                r.Id,
+                r.AppliedUtc,
+                r.BatchId,
+                batches.TryGetValue(r.BatchId, out var batch) ? batch.Kind : BatchKind.Apply,
+                batches.TryGetValue(r.BatchId, out var b2) && b2.RevertedBy is not null,
+                r.ToResult())),
+        ];
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {

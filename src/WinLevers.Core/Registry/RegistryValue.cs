@@ -87,6 +87,17 @@ public sealed class RegistryValue : IEquatable<RegistryValue>
     /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as RegistryValue);
 
+    /// <summary>The value as a person reads it: "7 (0x00000007)", "\"Disabled\"", "12 bytes: 01 02 …".</summary>
+    /// <remarks>For the administrator's confirmation window and the journal's raw details, which would otherwise print the type's name.</remarks>
+    public override string ToString() => Kind switch
+    {
+        RegistryValueKind.String or RegistryValueKind.ExpandString => $"\"{(string)Data}\"",
+        RegistryValueKind.DWord => $"{unchecked((uint)(int)Data).ToString(System.Globalization.CultureInfo.InvariantCulture)} (0x{(int)Data:X8})",
+        RegistryValueKind.QWord => $"{((long)Data).ToString(System.Globalization.CultureInfo.InvariantCulture)} (0x{(long)Data:X16})",
+        _ when Data is byte[] bytes => $"{bytes.Length} bytes: {Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 16)))}{(bytes.Length > 16 ? "…" : string.Empty)}",
+        _ => Kind.ToString(),
+    };
+
     /// <summary>Compares two values by type and content, either of which may be null.</summary>
     /// <remarks>
     /// Defined because this type is a class that carries data. Without these,

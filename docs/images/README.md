@@ -1,33 +1,33 @@
 # Screenshots
 
-Every view comes in a light and a dark version, taken from WinLevers 0.1.0 at
-4250×2381 (a 2136×1196 window at 200% scaling). The README shows the one that
-matches the reader's GitHub theme.
+Every view comes in a light and a dark version, taken from WinLevers 0.2.0 in
+demo mode, on made-up data, with a 1600×980 window at 200% scaling; the two
+sidebar pictures use a 1280×760 window. The README shows the one that matches
+the reader's GitHub theme.
+
+They are made by the app itself, not edited afterwards:
+
+```powershell
+WinLevers.App.exe --demo --screenshots <folder>
+```
 
 | View | Light | Dark | What it shows |
 | --- | --- | --- | --- |
-| Dashboard | [dashboard-light.png](dashboard-light.png) | [dashboard-dark.png](dashboard-dark.png) | Counts per lever, the privacy bar, and a tile for every lever |
+| Home | [home-light.png](home-light.png) | [home-dark.png](home-dark.png) | Shortcuts, tiles for updates, the firewall, servers and changes, and what needs attention |
+| App grid | [apps-grid-light.png](apps-grid-light.png) | [apps-grid-dark.png](apps-grid-dark.png) | The Microphone lens, denied rows tinted |
 | Privacy advisor | [privacy-advisor-light.png](privacy-advisor-light.png) | [privacy-advisor-dark.png](privacy-advisor-dark.png) | The sensitive permissions, which apps hold each, and the deny buttons |
-| App grid | [apps-grid-light.png](apps-grid-light.png) | [apps-grid-dark.png](apps-grid-dark.png) | The Microphone lens, filtered to the apps that are denied, rows tinted |
-| GPU preference | [gpu-preference-light.png](gpu-preference-light.png) | [gpu-preference-dark.png](gpu-preference-dark.png) | The GPU power preference lens, with two apps set to Power saving |
+| Tweaks | [tweaks-light.png](tweaks-light.png) | [tweaks-dark.png](tweaks-dark.png) | Packages, search and filters, and the 92 tweaks |
+| Power | [power-light.png](power-light.png) | [power-dark.png](power-dark.png) | Each power setting plugged in and on battery |
+| Notifications | [notifications-light.png](notifications-light.png) | [notifications-dark.png](notifications-dark.png) | Every app that has sent a notification, with a switch each |
+| Profile review | [profiles-light.png](profiles-light.png) | [profiles-dark.png](profiles-dark.png) | A colleague's `.winlevers` profile, each setting next to this PC's |
+| Profile editor | [profile-editor-light.png](profile-editor-light.png) | [profile-editor-dark.png](profile-editor-dark.png) | Building a profile from this PC |
+| Updates | [updates-light.png](updates-light.png) | [updates-dark.png](updates-dark.png) | App and Windows updates in one list |
+| Startup | [startup-light.png](startup-light.png) | [startup-dark.png](startup-dark.png) | What starts at sign-in, and who signed it |
+| Firewall rules | [firewall-rules-light.png](firewall-rules-light.png) | [firewall-rules-dark.png](firewall-rules-dark.png) | The rules, with what each allows or blocks |
+| All devices | [devices-light.png](devices-light.png) | [devices-dark.png](devices-dark.png) | Every device by kind, one open in the details pane |
+| Bluetooth | [bluetooth-light.png](bluetooth-light.png) | [bluetooth-dark.png](bluetooth-dark.png) | Paired devices and their batteries |
+| Networks | [networks-light.png](networks-light.png) | [networks-dark.png](networks-dark.png) | Every network joined, public or private |
 | History | [history-light.png](history-light.png) | [history-dark.png](history-dark.png) | Past batches, each of which can be put back |
-| Settings | [settings-light.png](settings-light.png) | [settings-dark.png](settings-dark.png) | Theme, table options, and where the journal, snapshots and logs are kept |
-
-In the Settings pair the Windows user name in the three storage paths has been
-replaced with `user`; nothing else in any screenshot is edited.
-
-## Older screenshots
-
-These come from an earlier build on another machine. Some text and layout have
-changed since, so prefer the pairs above. They are kept so that existing links
-to them keep working.
-
-| File | Theme | What it shows |
-| --- | --- | --- |
-| [app-detail.png](app-detail.png) | Light | The detail dialog for one app |
-| [apps-grid.png](apps-grid.png) | Light | The Microphone lens |
-| [dashboard.png](dashboard.png) | Light | The dashboard |
-| [gpu-preference.png](gpu-preference.png) | Dark | The GPU power preference lens |
-| [history.png](history.png) | Light | History |
-| [privacy-advisor.png](privacy-advisor.png) | Light | The privacy advisor |
-| [settings.png](settings.png) | Dark | Settings, before the two-column layout |
+| Settings → Features | [settings-features-light.png](settings-features-light.png) | [settings-features-dark.png](settings-features-dark.png) | A card per area, its pages inside |
+| Compact sidebar | [sidebar-compact-light.png](sidebar-compact-light.png) | [sidebar-compact-dark.png](sidebar-compact-dark.png) | The left column's compact style, in a short window |
+| Icons-only sidebar | [sidebar-icons-light.png](sidebar-icons-light.png) | [sidebar-icons-dark.png](sidebar-icons-dark.png) | The left column with icons alone |

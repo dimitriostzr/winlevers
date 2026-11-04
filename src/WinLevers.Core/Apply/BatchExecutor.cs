@@ -1,5 +1,6 @@
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 
 namespace WinLevers.Core.Apply;
 
@@ -9,25 +10,53 @@ namespace WinLevers.Core.Apply;
 /// and a failure never stops the ones after it: a bulk edit across four hundred
 /// apps that abandoned everything because of one locked key would be worse than
 /// useless, because the user would not know how far it got.
+///
+/// With an <see cref="IElevatedRunner"/>, machine-scope ops are handed to it
+/// after the user-scope ops have run, all in one go so the user sees one UAC
+/// prompt per batch. Plan order is kept within each scope, and that is the
+/// order that matters: a user-scope and a machine-scope op never address the
+/// same setting. Without a runner, the process is taken to be elevated already
+/// and every op runs here.
+///
+/// A plan marked <see cref="BatchPlan.MachineFirst"/> turns that order round
+/// and makes the user-scope half depend on the machine-scope half.
 /// </remarks>
 public sealed class BatchExecutor
 {
-    private readonly IRegistry _registry;
+    private readonly ISettingStore _store;
     private readonly ISnapshotStore _snapshots;
     private readonly IApplyJournal _journal;
+    private readonly IElevatedRunner? _elevated;
     private readonly TimeProvider _clock;
 
-    /// <summary>Creates an executor over the registry and its supporting seams.</summary>
+    /// <summary>Creates an executor over the machine's settings and its supporting seams.</summary>
+    /// <param name="store">Every setting the batch may read and write.</param>
+    /// <param name="snapshots">Where the pre-batch snapshot goes.</param>
+    /// <param name="journal">Where each change is recorded.</param>
+    /// <param name="elevated">Runs machine-scope ops; null when this process is already elevated.</param>
+    /// <param name="clock">The time source, for tests.</param>
+    public BatchExecutor(
+        ISettingStore store,
+        ISnapshotStore snapshots,
+        IApplyJournal journal,
+        IElevatedRunner? elevated = null,
+        TimeProvider? clock = null)
+    {
+        _store = store;
+        _snapshots = snapshots;
+        _journal = journal;
+        _elevated = elevated;
+        _clock = clock ?? TimeProvider.System;
+    }
+
+    /// <summary>Creates an executor for registry ops only, all run in this process.</summary>
     public BatchExecutor(
         IRegistry registry,
         ISnapshotStore snapshots,
         IApplyJournal journal,
         TimeProvider? clock = null)
+        : this(new MachineSettings(registry), snapshots, journal, null, clock)
     {
-        _registry = registry;
-        _snapshots = snapshots;
-        _journal = journal;
-        _clock = clock ?? TimeProvider.System;
     }
 
     /// <summary>Applies every op in a plan and reports what happened.</summary>
@@ -49,14 +78,30 @@ public sealed class BatchExecutor
 
         var changes = new List<ChangeResult>(plan.Ops.Count);
 
-        foreach (var op in plan.Ops)
+        if (plan.MachineFirst)
         {
-            var change = Apply(op);
-            changes.Add(change);
+            Run(batchId, changes, [.. plan.Ops.Where(op => op.Scope == LeverScope.Machine)]);
 
-            // Recorded before moving on, so a crash leaves a journal describing
-            // the writes that already landed.
-            _journal.RecordChange(batchId, change);
+            var user = plan.Ops.Where(op => op.Scope != LeverScope.Machine).ToList();
+
+            if (changes.Any(c => c.Status == ChangeStatus.Failed))
+            {
+                // Journaled as failed, so the batch still accounts for every
+                // op and a revert knows there is nothing of these to undo.
+                foreach (var op in user)
+                {
+                    Record(batchId, changes, op, new OpOutcome(ChangeStatus.Failed, null,
+                        "Not changed, because the machine-wide changes in the same batch did not all go through."));
+                }
+            }
+            else
+            {
+                Run(batchId, changes, user);
+            }
+        }
+        else
+        {
+            Run(batchId, changes, plan.Ops);
         }
 
         var result = new BatchResult(
@@ -67,94 +112,71 @@ public sealed class BatchExecutor
         return result;
     }
 
+    // The ops this process can make, then the ones the helper makes, each in plan order.
+    private void Run(Guid batchId, List<ChangeResult> changes, IReadOnlyList<WriteOp> ops)
+    {
+        var here = ops.Where(op => !NeedsHelper(op)).ToList();
+        var helper = ops.Where(NeedsHelper).ToList();
+
+        foreach (var op in here)
+        {
+            Record(batchId, changes, op, OpRunner.Run(_store, op));
+        }
+
+        if (helper.Count > 0)
+        {
+            var outcomes = _elevated!.Run(helper);
+
+            for (var i = 0; i < helper.Count; i++)
+            {
+                // A runner that answered for fewer ops than it was given has
+                // broken its contract; the ops it said nothing about are not
+                // known to have happened, and are recorded as not having.
+                var outcome = i < outcomes.Count
+                    ? outcomes[i]
+                    : new OpOutcome(ChangeStatus.Failed, null, "The administrator helper did not report this change.");
+
+                Record(batchId, changes, helper[i], outcome);
+            }
+        }
+    }
+
+    private bool NeedsHelper(WriteOp op) => _elevated is not null && op.Scope == LeverScope.Machine;
+
+    private void Record(Guid batchId, List<ChangeResult> changes, WriteOp op, OpOutcome outcome)
+    {
+        var change = new ChangeResult(op, outcome.Status, outcome.ReplacedValue, outcome.FailureReason);
+        changes.Add(change);
+
+        // Recorded before moving on, so a crash leaves a journal describing
+        // the writes that already landed.
+        _journal.RecordChange(batchId, change);
+    }
+
     private IReadOnlyList<SnapshotEntry> Capture(IReadOnlyList<WriteOp> ops)
     {
         var entries = new List<SnapshotEntry>(ops.Count);
 
         foreach (var op in ops)
         {
-            // A key that cannot be read cannot be captured, and a snapshot that
-            // silently omitted it would look complete while being unable to
-            // restore that value. Recorded as absent is wrong too, so the entry
-            // carries what was readable and the write itself will fail anyway.
+            // A setting that cannot be read cannot be captured, and a snapshot
+            // that silently omitted it would look complete while being unable
+            // to restore that value. Recorded as absent is wrong too, so the
+            // entry is left out and the write itself will fail anyway.
             RegistryValue? value;
 
             try
             {
-                value = Read(op);
+                value = _store.Read(op.Address);
             }
-            catch (RegistryAccessDeniedException)
+            catch (SettingAccessException)
             {
                 continue;
             }
 
-            entries.Add(new SnapshotEntry(op.Hive, op.KeyPath, op.ValueName, value));
+            entries.Add(new SnapshotEntry(op.Address, value));
         }
 
         return entries;
     }
-
-    private ChangeResult Apply(WriteOp op)
-    {
-        RegistryValue? replaced;
-
-        try
-        {
-            // Re-read immediately before writing. The plan's OldValue was read
-            // at scan time, and what the journal must record is the value this
-            // write actually replaced.
-            replaced = Read(op);
-        }
-        catch (RegistryAccessDeniedException exception)
-        {
-            return new ChangeResult(op, ChangeStatus.Failed, null, exception.Message);
-        }
-
-        try
-        {
-            if (op.NewValue is null)
-            {
-                // Null is "no recorded preference", which is the absence of a
-                // value and not a value. Writing a default back would grant
-                // nothing while looking like a success.
-                _registry.DeleteValue(op.Hive, op.KeyPath, op.ValueName);
-            }
-            else
-            {
-                _registry.SetValue(op.Hive, op.KeyPath, op.ValueName, op.NewValue);
-            }
-        }
-        catch (RegistryAccessDeniedException exception)
-        {
-            return new ChangeResult(op, ChangeStatus.Failed, replaced, exception.Message);
-        }
-
-        try
-        {
-            var actual = Read(op);
-
-            // A key can accept a write and keep its old content — an ACL that
-            // permits opening but not setting, or policy that rewrites it back.
-            // Trusting the write would journal a change that never happened and
-            // leave the user with a revert that undoes nothing.
-            if (actual != op.NewValue)
-            {
-                return new ChangeResult(op, ChangeStatus.Failed, replaced,
-                    $"Wrote the value but read back {Describe(actual)}.");
-            }
-        }
-        catch (RegistryAccessDeniedException exception)
-        {
-            return new ChangeResult(op, ChangeStatus.Failed, replaced,
-                $"Wrote the value but could not read it back: {exception.Message}");
-        }
-
-        return new ChangeResult(op, ChangeStatus.Applied, replaced, null);
-    }
-
-    private RegistryValue? Read(WriteOp op) =>
-        _registry.GetValue(op.Hive, op.KeyPath, op.ValueName);
-
-    private static string Describe(RegistryValue? value) =>
-        value is null ? "nothing" : $"\"{value.AsString() ?? value.Kind.ToString()}\"";
 }

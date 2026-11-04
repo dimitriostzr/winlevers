@@ -26,25 +26,112 @@ public class ShellViewModelTests : IDisposable
     {
         var shell = Shell();
 
-        Assert.Equal(LensKind.Dashboard, shell.Lenses[0].Kind);
-        Assert.Equal(LensKind.Privacy, shell.Lenses[1].Kind);
-        Assert.Equal(LeverCategory.Battery, shell.Lenses[2].Category);
-        Assert.Equal(LeverCategory.Permission, shell.Lenses[3].Category);
+        Assert.Equal(LensKind.Home, shell.Lenses[0].Kind);
+        Assert.Equal(LensKind.Dashboard, shell.Lenses[1].Kind);
+        Assert.Equal(LensKind.Privacy, shell.Lenses[2].Kind);
+        Assert.Equal(LensKind.AllApps, shell.Lenses[3].Kind);
+        Assert.Equal(LeverCategory.Battery, shell.Lenses[4].Category);
+        Assert.Equal(LeverCategory.Permission, shell.Lenses[5].Category);
         Assert.Equal(
-            [LensKind.AllApps, LensKind.History, LensKind.Settings, LensKind.About],
-            shell.Lenses.TakeLast(4).Select(l => l.Kind));
+            [
+                LensKind.Variables, LensKind.Path, LensKind.EnvProfiles, LensKind.Tweaks, LensKind.Power, LensKind.AppNotifications, LensKind.RegImport,
+                LensKind.ProfilesLibrary, LensKind.ProfileEditor, LensKind.ProfileApply,
+                LensKind.StartupSignIn, LensKind.StartupTasks, LensKind.StartupServices, LensKind.StartupShell,
+                LensKind.FirewallExposure, LensKind.FirewallConnections, LensKind.FirewallRules, LensKind.FirewallPackages,
+                LensKind.DefenderOverview, LensKind.DefenderDetections, LensKind.DefenderEvents,
+                LensKind.NetworkScanner, LensKind.NetworkTools, LensKind.NetworkDns, LensKind.NetworkHosts, LensKind.NetworkWifi, LensKind.KnownNetworks,
+                LensKind.StorageSpace, LensKind.StorageCleanup, LensKind.AllDevices, LensKind.UsbHistory, LensKind.Bluetooth,
+                LensKind.Programs, LensKind.ProgramsRemoved, LensKind.DefaultApps, LensKind.Updates, LensKind.UpdateLog, LensKind.UpdateChanges, LensKind.EventLogs, LensKind.SystemInfo,
+                LensKind.History, LensKind.Journal, LensKind.AppLog, LensKind.RestorePoints, LensKind.Settings, LensKind.About,
+            ],
+            shell.Lenses.TakeLast(46).Select(l => l.Kind));
+    }
+
+    [Fact]
+    public void TheAppOpensOnHome()
+    {
+        var shell = Shell();
+
+        Assert.Equal(AppSection.Home, shell.SelectedSection.Kind);
+        Assert.Equal(LensKind.Home, shell.SelectedLens?.Kind);
+        Assert.Equal([LensKind.Home], shell.VisibleLenses.Select(l => l.Kind));
+        Assert.False(shell.SelectedSection.HasPages);
+    }
+
+    [Fact]
+    public void ThePerAppAreaOpensOnItsOverview()
+    {
+        var shell = Shell();
+
+        shell.ShowSection(shell.MainSections.Single(s => s.Kind == AppSection.Permissions));
+
+        Assert.Equal(LensKind.Dashboard, shell.SelectedLens?.Kind);
+        Assert.Equal("Overview", shell.SelectedLens?.Title);
+        Assert.All(shell.VisibleLenses, l => Assert.Equal(AppSection.Permissions, l.Section));
+    }
+
+    [Fact]
+    public void OnlyThePerAppAreaKeepsAColumnOfPagesTheOthersUseTabs()
+    {
+        var shell = Shell();
+        bool Tabs(AppSection kind) => shell.MainSections.Concat(shell.FooterSections).Single(s => s.Kind == kind).UsesTabs;
+
+        Assert.False(Tabs(AppSection.Permissions));
+        Assert.True(shell.MainSections.Single(s => s.Kind == AppSection.Permissions).HasPages);
+        Assert.All(new[] { AppSection.Environment, AppSection.Startup, AppSection.Firewall, AppSection.Devices, AppSection.Updates, AppSection.History }, k => Assert.True(Tabs(k)));
+        Assert.All(new[] { AppSection.Home, AppSection.Logs, AppSection.Settings, AppSection.About }, k => Assert.False(Tabs(k)));
+        Assert.Equal(AppSection.Home, shell.MainSections[0].Kind);
+    }
+
+    [Fact]
+    public void ASectionListsOnlyItsOwnPages()
+    {
+        var shell = Shell();
+
+        shell.ShowSection(shell.MainSections.Single(s => s.Kind == AppSection.Environment));
+
+        Assert.Equal([LensKind.Variables, LensKind.Path, LensKind.EnvProfiles], shell.VisibleLenses.Select(l => l.Kind));
+        Assert.Equal(LensKind.Variables, shell.SelectedLens?.Kind);
+    }
+
+    [Fact]
+    public void ReturningToASectionLandsOnThePageLeftOpenThere()
+    {
+        var shell = Shell();
+        shell.SelectedLens = shell.Lenses.Single(l => l.Lever?.Id == "permission.microphone");
+
+        shell.ShowSection(shell.FooterSections.Single(s => s.Kind == AppSection.History));
+        Assert.Equal(LensKind.History, shell.SelectedLens?.Kind);
+        Assert.True(shell.SelectedSection.UsesTabs);
+        Assert.Equal([LensKind.History, LensKind.Journal, LensKind.AppLog, LensKind.RestorePoints], shell.VisibleLenses.Select(l => l.Kind));
+
+        shell.ShowSection(shell.MainSections.Single(s => s.Kind == AppSection.Permissions));
+        Assert.Equal("permission.microphone", shell.SelectedLens?.Lever?.Id);
+    }
+
+    [Fact]
+    public void OpeningAPageFromAnotherSectionBringsItsSection()
+    {
+        var shell = Shell();
+        shell.ShowSection(shell.MainSections.Single(s => s.Kind == AppSection.Environment));
+
+        shell.Show(LensKind.Privacy);
+
+        Assert.Equal(AppSection.Permissions, shell.SelectedSection.Kind);
+        Assert.Contains(shell.SelectedLens, shell.VisibleLenses);
     }
 
     [Fact]
     public void TheSidebarSearchNarrowsTheLeversAndKeepsTheFixedEntries()
     {
         var shell = Shell();
+        shell.ShowSection(shell.MainSections.Single(s => s.Kind == AppSection.Permissions));
 
         shell.LensSearch = "micro";
 
         Assert.Equal("Microphone", Assert.Single(shell.VisibleLenses, l => l.Lever is not null).Title);
-        Assert.Contains(shell.VisibleLenses, l => l.Kind == LensKind.Settings);
-        Assert.Equal(shell.Lenses.Count, shell.Lenses.Count(l => shell.VisibleLenses.Contains(l) || l.Lever is not null));
+        Assert.Equal([LensKind.Dashboard, LensKind.Privacy, LensKind.AllApps],
+            shell.VisibleLenses.Where(l => l.Lever is null).Select(l => l.Kind));
     }
 
     [Fact]
@@ -60,7 +147,7 @@ public class ShellViewModelTests : IDisposable
         Assert.DoesNotContain(shell.SelectedLens, shell.VisibleLenses);
 
         shell.LensSearch = string.Empty;
-        Assert.Equal(shell.Lenses.Count, shell.VisibleLenses.Count);
+        Assert.Equal(shell.Lenses.Count(l => l.Section == AppSection.Permissions), shell.VisibleLenses.Count);
     }
 
     [Fact]

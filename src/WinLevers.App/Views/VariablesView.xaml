@@ -1,0 +1,180 @@
+<UserControl
+    x:Class="WinLevers.App.Views.VariablesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:env="using:WinLevers.Presentation.EnvVars">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <services:StringToVisibilityConverter x:Key="TextVisible" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- Title, status, and the three things that change a variable -->
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Variables" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind Section.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}"
+                   TextWrapping="Wrap" TextTrimming="None" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <Button Height="32" Click="New_Click" IsEnabled="{x:Bind ViewModel.CanCreate, Mode=OneWay}"
+                ToolTipService.ToolTip="Create a variable in this list">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE710;" FontSize="13" />
+            <TextBlock Text="New" />
+          </StackPanel>
+        </Button>
+        <Button Height="32" Click="Edit_Click" IsEnabled="{x:Bind ViewModel.CanModify, Mode=OneWay}"
+                ToolTipService.ToolTip="Edit the selected variable (or double-click it)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE70F;" FontSize="13" />
+            <TextBlock Text="Edit" />
+          </StackPanel>
+        </Button>
+        <Button Height="32" Click="Delete_Click" IsEnabled="{x:Bind ViewModel.CanModify, Mode=OneWay}"
+                ToolTipService.ToolTip="Delete the selected variable, after a preview">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE74D;" FontSize="13" />
+            <TextBlock Text="Delete" />
+          </StackPanel>
+        </Button>
+        <controls:ExportButton x:Name="Export" />
+        <Button Height="32" Click="Refresh_Click" ToolTipService.ToolTip="Read the variables again">
+          <FontIcon Glyph="&#xE72C;" FontSize="13" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <InfoBar Grid.Row="1" Severity="Error" IsClosable="False"
+             IsOpen="{x:Bind Section.HasLoadError, Mode=OneWay}"
+             Message="{x:Bind Section.LoadError, Mode=OneWay}" />
+
+    <!-- Which list, what it is, and the filter -->
+    <StackPanel Grid.Row="2" Spacing="6">
+      <RadioButtons ItemsSource="{x:Bind ViewModel.Scopes}" MaxColumns="4"
+                    SelectedIndex="{x:Bind ViewModel.SelectedScopeIndex, Mode=TwoWay}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <FontIcon Glyph="{x:Bind ViewModel.SelectedScope.NoteGlyph, Mode=OneWay}" FontSize="13"
+                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock Text="{x:Bind ViewModel.SelectedScope.Note, Mode=OneWay}"
+                   Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+      </StackPanel>
+      <TextBox Height="32" MaxWidth="420" HorizontalAlignment="Left" PlaceholderText="Find a variable or value"
+               Text="{x:Bind ViewModel.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="420" />
+    </StackPanel>
+
+    <!-- The list, and the selected variable in full -->
+    <Grid Grid.Row="3" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*" MinWidth="260" />
+        <ColumnDefinition Width="3*" />
+      </Grid.ColumnDefinitions>
+
+      <Grid>
+        <TextBlock Text="No variable matches." Style="{StaticResource RowSecondaryTextStyle}" Margin="10,6"
+                   Visibility="{x:Bind ViewModel.IsFilteredEmpty, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+        <ListView ItemsSource="{x:Bind ViewModel.Variables}" services:RowShading.IsEnabled="True" Padding="0,0,16,0"
+                  SelectedItem="{x:Bind ViewModel.SelectedVariable, Mode=TwoWay}"
+                  SelectionMode="Single" DoubleTapped="List_DoubleTapped">
+          <ListView.Resources>
+            <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="RowHoverBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="RowPressedBrush" />
+          </ListView.Resources>
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="Padding" Value="10,5" />
+            </Style>
+          </ListView.ItemContainerStyle>
+          <ListView.ItemTemplate>
+            <DataTemplate x:DataType="env:VariableRow">
+              <StackPanel Spacing="1">
+                <TextBlock Text="{x:Bind Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+                <TextBlock Text="{x:Bind RawPreview}" Style="{StaticResource RowSecondaryTextStyle}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+      </Grid>
+
+      <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Stretch"
+              Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+        <ScrollViewer>
+          <StackPanel Spacing="10">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{x:Bind ViewModel.SelectedVariable.Name, Mode=OneWay}" FontSize="16"
+                         FontWeight="SemiBold" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{x:Bind ViewModel.SelectedVariable.KindDisplay, Mode=OneWay}"
+                           Style="{StaticResource RowSecondaryTextStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.SelectedVariable.Origin, Mode=OneWay}"
+                           Style="{StaticResource RowSecondaryTextStyle}" />
+              </StackPanel>
+            </StackPanel>
+
+            <!-- A single value, whole -->
+            <StackPanel Spacing="6"
+                        Visibility="{x:Bind ViewModel.SelectedVariable.IsSingle, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+              <TextBlock Text="VALUE" Style="{StaticResource TableHeaderTextStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedVariable.Raw, Mode=OneWay}" FontFamily="Consolas" FontSize="13"
+                         IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+              <StackPanel Spacing="4"
+                          Visibility="{x:Bind ViewModel.SelectedVariable.ExpandsDifferently, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+                <TextBlock Text="EXPANDS TO" Style="{StaticResource TableHeaderTextStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.SelectedVariable.Expanded, Mode=OneWay}" FontFamily="Consolas" FontSize="13"
+                           IsTextSelectionEnabled="True" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              </StackPanel>
+            </StackPanel>
+
+            <!-- A list, one entry per row -->
+            <StackPanel Spacing="4"
+                        Visibility="{x:Bind ViewModel.SelectedVariable.IsList, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+              <TextBlock Text="{x:Bind ViewModel.SelectedVariable.ItemsHeader, Mode=OneWay}"
+                         Style="{StaticResource TableHeaderTextStyle}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedVariable.Items, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="env:ListItemRow">
+                    <Grid Padding="0,3" ColumnSpacing="10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Number}" Style="{StaticResource RowSecondaryTextStyle}"
+                                 HorizontalAlignment="Right" />
+                      <StackPanel Grid.Column="1" Spacing="1">
+                        <TextBlock Text="{x:Bind Raw}" FontFamily="Consolas" FontSize="13"
+                                   IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Expanded}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Visibility="{x:Bind HasExpanded, Converter={StaticResource BoolVisible}}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="Not found" FontSize="12"
+                                 Foreground="{ThemeResource StateCautionBrush}"
+                                 Visibility="{x:Bind IsMissing, Converter={StaticResource BoolVisible}}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

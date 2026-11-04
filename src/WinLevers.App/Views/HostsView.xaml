@@ -1,0 +1,159 @@
+<UserControl
+    x:Class="WinLevers.App.Views.HostsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:tools="using:WinLevers.Presentation.Tools">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Hosts file" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+        <TextBlock Text="{x:Bind ViewModel.Path}" FontFamily="Consolas" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <Button Content="Discard changes" Click="Reload_Click" IsEnabled="{x:Bind ViewModel.IsDirty, Mode=OneWay}" />
+        <Button Style="{StaticResource AccentButtonStyle}" Click="Save_Click" IsEnabled="{x:Bind ViewModel.IsDirty, Mode=OneWay}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE74E;" FontSize="13" />
+            <TextBlock Text="Save" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Grid.Row="1" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+               Text="The hosts file sends names to an address of your choosing before DNS is asked: 0.0.0.0 blocks a name, another address redirects it. Switch entries, add and remove them, or add a ready-made package or a block list file. Changes collect until Save, which keeps a copy of the file as it was, asks once for administrator rights, and empties the DNS cache so they apply at once." />
+
+    <Grid Grid.Row="2" ColumnSpacing="14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="380" />
+      </Grid.ColumnDefinitions>
+
+      <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBox Width="300" HorizontalAlignment="Left" Height="32" PlaceholderText="Find a name or address"
+                 Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        <Grid Grid.Row="1" Padding="12,0,28,6" ColumnSpacing="10" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="60" />
+            <ColumnDefinition Width="130" />
+            <ColumnDefinition Width="2*" />
+            <ColumnDefinition Width="1*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="ON" Style="{StaticResource TableHeaderTextStyle}" />
+          <TextBlock Grid.Column="1" Text="ADDRESS" Style="{StaticResource TableHeaderTextStyle}" />
+          <TextBlock Grid.Column="2" Text="NAMES" Style="{StaticResource TableHeaderTextStyle}" />
+          <TextBlock Grid.Column="3" Text="NOTE" Style="{StaticResource TableHeaderTextStyle}" />
+        </Grid>
+        <ListView Grid.Row="2" ItemsSource="{x:Bind ViewModel.Entries}" services:RowShading.IsEnabled="True" Padding="0,0,16,0"
+                  SelectionMode="Single" SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay}">
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="Padding" Value="12,2" />
+              <Setter Property="MinHeight" Value="36" />
+            </Style>
+          </ListView.ItemContainerStyle>
+          <ListView.ItemTemplate>
+            <DataTemplate x:DataType="tools:HostsRow">
+              <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="60" />
+                  <ColumnDefinition Width="130" />
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+                <ToggleSwitch IsOn="{x:Bind Enabled, Mode=TwoWay}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                              AutomationProperties.Name="{x:Bind NamesText}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Address}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{x:Bind NamesText}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind NamesText}" />
+                <TextBlock Grid.Column="3" Text="{x:Bind Note}" Style="{StaticResource RowSecondaryTextStyle}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+        <Grid Grid.Row="3" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBox Header="Address" Text="{x:Bind ViewModel.NewAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTipService.ToolTip="0.0.0.0 blocks the names" />
+          <TextBox Grid.Column="1" Header="Names" PlaceholderText="example.com www.example.com" Text="{x:Bind ViewModel.NewNames, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+          <Button Grid.Column="2" Content="Add" Click="Add_Click" VerticalAlignment="Bottom" />
+          <Button Grid.Column="3" Content="Remove selected" Click="Remove_Click" VerticalAlignment="Bottom" />
+        </Grid>
+      </Grid>
+
+      <ScrollViewer Grid.Column="1" Padding="0,0,16,0">
+        <StackPanel Spacing="12">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="14,10">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Packages" Style="{StaticResource SectionHeaderTextStyle}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Packages}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="tools:HostsPackageRow">
+                    <Grid ColumnSpacing="8" Padding="0,5" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Spacing="1">
+                        <TextBlock Text="{x:Bind Package.Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+                        <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None">
+                          <Run Text="{x:Bind Count}" /><Run Text=" · " /><Run Text="{x:Bind Package.Description}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <Button Grid.Column="1" Content="{x:Bind Action}" Click="Package_Click" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Content="Import a block list file…" Click="Import_Click"
+                      ToolTipService.ToolTip="A hosts-format list, such as one from a block list maintainer; its blocking entries become a package" />
+              <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+                         Text="Microsoft Defender reports hosts files that block Microsoft's own servers as a hijack, so no package here touches them." />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource CardBorderStyle}" Padding="14,10">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Backups" Style="{StaticResource SectionHeaderTextStyle}" />
+              <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+                         Text="A copy is kept before every save. Pick one to load it, then Save to put it back." />
+              <ListView x:Name="BackupList" ItemsSource="{x:Bind ViewModel.Backups}" SelectionMode="Single" MaxHeight="220" SelectionChanged="Backup_Selected">
+                <ListView.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{x:Bind}" FontFamily="Consolas" FontSize="11" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </ListView.ItemTemplate>
+              </ListView>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

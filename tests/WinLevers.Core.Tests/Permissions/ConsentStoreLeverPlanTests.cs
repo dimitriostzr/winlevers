@@ -26,8 +26,8 @@ public class ConsentStoreLeverPlanTests
         Assert.Equal(RegistryValue.String("Deny"), op.NewValue);
         Assert.Equal("permission.webcam", op.LeverId);
         Assert.Equal("Contoso.App_abc", op.Target);
-        Assert.Equal(RegistryHive.CurrentUser, op.Hive);
-        Assert.Equal("Value", op.ValueName);
+        Assert.Equal(RegistryHive.CurrentUser, op.Address.Hive);
+        Assert.Equal("Value", op.Address.Name);
         Assert.Empty(plan.Rejections);
     }
 

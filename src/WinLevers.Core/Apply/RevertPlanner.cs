@@ -1,5 +1,6 @@
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 
 namespace WinLevers.Core.Apply;
 
@@ -16,10 +17,16 @@ namespace WinLevers.Core.Apply;
 /// </remarks>
 public sealed class RevertPlanner
 {
-    private readonly IRegistry _registry;
+    private readonly ISettingStore _store;
 
-    /// <summary>Creates a planner over a registry.</summary>
-    public RevertPlanner(IRegistry registry) => _registry = registry;
+    /// <summary>Creates a planner over the machine's settings.</summary>
+    public RevertPlanner(ISettingStore store) => _store = store;
+
+    /// <summary>Creates a planner for registry changes only.</summary>
+    public RevertPlanner(IRegistry registry)
+        : this(new MachineSettings(registry))
+    {
+    }
 
     /// <summary>Plans the undo of a batch, or of any subset of its changes.</summary>
     public RevertPlan Plan(IReadOnlyList<ChangeResult> changes)
@@ -46,14 +53,13 @@ public sealed class RevertPlanner
 
             try
             {
-                actual = _registry.GetValue(
-                    change.Op.Hive, change.Op.KeyPath, change.Op.ValueName);
+                actual = _store.Read(change.Op.Address);
             }
-            catch (RegistryAccessDeniedException)
+            catch (SettingAccessException)
             {
-                // Unreadable is not unchanged. Restoring over a key we cannot
-                // even inspect is exactly the blind write this class exists to
-                // prevent.
+                // Unreadable is not unchanged. Restoring over a setting we
+                // cannot even inspect is exactly the blind write this class
+                // exists to prevent.
                 skipped.Add(new RevertSkip(
                     change.Op, RevertSkipReason.Drifted, change.Op.NewValue, null));
                 continue;

@@ -1,0 +1,201 @@
+<UserControl
+    x:Class="WinLevers.App.Views.AllDevicesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:devices="using:WinLevers.Presentation.Devices">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <services:StateToneToBrushConverter x:Key="ToneBrush" />
+    <CollectionViewSource x:Name="Grouped" IsSourceGrouped="True" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="All devices" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Summary, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <Button Click="Leftovers_Click" IsEnabled="{x:Bind ViewModel.CanClearLeftovers, Mode=OneWay}"
+                ToolTipService.ToolTip="Remove USB, Bluetooth, storage and display devices that are not connected and that Windows sets up again by itself if they come back. Asks for administrator rights once.">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE74D;" FontSize="13" />
+            <TextBlock Text="{x:Bind ViewModel.LeftoversText, Mode=OneWay}" />
+          </StackPanel>
+        </Button>
+        <Button Click="Scan_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                ToolTipService.ToolTip="Ask Windows to look for hardware that was added or changed, as Device Manager's Scan does. Asks for administrator rights.">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE721;" FontSize="13" />
+            <TextBlock Text="Scan for changes" />
+          </StackPanel>
+        </Button>
+        <Button Content="Device Manager" Click="DeviceManager_Click" ToolTipService.ToolTip="Open Windows' Device Manager to update or roll back a driver" />
+        <controls:ExportButton x:Name="Export" />
+        <Button Height="32" Click="Refresh_Click">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE72C;" FontSize="13" />
+            <TextBlock Text="Check again" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
+      <TextBox Width="280" Height="32" PlaceholderText="Find a device, maker or id" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+      <ComboBox Height="32" MinWidth="170" SelectedIndex="{x:Bind ViewModel.GroupIndex, Mode=TwoWay}" ToolTipService.ToolTip="Group by">
+        <ComboBoxItem Content="Group by kind" />
+        <ComboBoxItem Content="Group by manufacturer" />
+        <ComboBoxItem Content="Group by connection" />
+        <ComboBoxItem Content="Group by status" />
+        <ComboBoxItem Content="No groups" />
+      </ComboBox>
+      <CheckBox Content="Only devices with problems" MinWidth="0" IsChecked="{x:Bind ViewModel.ProblemsOnly, Mode=TwoWay}" />
+      <CheckBox Content="Include ones not connected" MinWidth="0" IsChecked="{x:Bind ViewModel.ShowDisconnected, Mode=TwoWay}"
+                ToolTipService.ToolTip="Devices Windows remembers from before, such as a USB stick plugged in once" />
+    </StackPanel>
+
+    <!-- What the last action did, or is doing while it waits for approval. -->
+    <InfoBar Grid.Row="2" IsClosable="True" Closed="ActionBar_Closed" IsOpen="{x:Bind ViewModel.HasActionStatus, Mode=OneWay}"
+             Message="{x:Bind ViewModel.ActionStatus, Mode=OneWay}"
+             Severity="{x:Bind Severity(ViewModel.ActionFailed, ViewModel.IsWorking), Mode=OneWay}" />
+
+    <Grid Grid.Row="3" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="420" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Grey rows stand in for the list while every device is read. -->
+      <controls:SkeletonList IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Cells="3" />
+      <ListView ItemsSource="{x:Bind Grouped.View, Mode=OneWay}" services:RowShading.IsEnabled="True" Padding="0,0,16,0"
+                SelectionMode="Single" SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay}">
+        <ListView.GroupStyle>
+          <GroupStyle>
+            <GroupStyle.HeaderTemplate>
+              <DataTemplate x:DataType="devices:DeviceGroup">
+                <TextBlock Text="{x:Bind Header}" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,8,0,0" />
+              </DataTemplate>
+            </GroupStyle.HeaderTemplate>
+          </GroupStyle>
+        </ListView.GroupStyle>
+        <ListView.ItemContainerStyle>
+          <Style TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="12,5" />
+          </Style>
+        </ListView.ItemContainerStyle>
+        <ListView.ItemTemplate>
+          <DataTemplate x:DataType="devices:DeviceRow">
+            <Grid ColumnSpacing="10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="1.2*" />
+                <ColumnDefinition Width="1.3*" />
+              </Grid.ColumnDefinitions>
+              <FontIcon Glyph="{x:Bind StatusGlyph}" FontSize="13" VerticalAlignment="Center" Foreground="{x:Bind StatusTone, Converter={StaticResource ToneBrush}}" />
+              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+                <TextBlock Text="{x:Bind Kind}" Style="{StaticResource RowSecondaryTextStyle}" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="{x:Bind Manufacturer}" Style="{StaticResource RowSecondaryTextStyle}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Text="{x:Bind Status}" FontSize="12" VerticalAlignment="Center" Foreground="{x:Bind StatusTone, Converter={StaticResource ToneBrush}}" />
+            </Grid>
+          </DataTemplate>
+        </ListView.ItemTemplate>
+      </ListView>
+
+      <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Stretch">
+        <Grid>
+          <TextBlock Text="Select a device to see its driver, where it is connected and the ids to search for." Style="{StaticResource RowSecondaryTextStyle}"
+                     TextWrapping="Wrap" TextTrimming="None"
+                     Visibility="{x:Bind ViewModel.HasSelected, Mode=OneWay, Converter={StaticResource BoolVisible}, ConverterParameter=Invert}" />
+          <ScrollViewer Visibility="{x:Bind ViewModel.HasSelected, Mode=OneWay, Converter={StaticResource BoolVisible}}" Padding="0,0,18,0">
+            <StackPanel Spacing="10">
+              <Grid ColumnSpacing="4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind ViewModel.Selected.Name, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <controls:SearchWebButton Grid.Column="1" VerticalAlignment="Center" Query="{x:Bind ViewModel.Selected.SearchQuery, Mode=OneWay}" />
+              </Grid>
+              <!-- What Device Manager's menu does, for this device. Each but
+                   Properties asks once for administrator rights. -->
+              <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Click="Properties_Click" ToolTipService.ToolTip="Open Windows' own properties for this device: driver, events, power and more">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <FontIcon Glyph="&#xE946;" FontSize="12" />
+                      <TextBlock Text="Properties" />
+                    </StackPanel>
+                  </Button>
+                  <Button Click="Restart_Click" IsEnabled="{x:Bind ViewModel.CanRestart, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.RestartTip, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                      <TextBlock Text="Restart" />
+                    </StackPanel>
+                  </Button>
+                  <Button Click="Enable_Click" IsEnabled="{x:Bind ViewModel.CanEnable, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.EnableTip, Mode=OneWay}"
+                          Visibility="{x:Bind ViewModel.IsSelectedDisabled, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <FontIcon Glyph="&#xE768;" FontSize="12" />
+                      <TextBlock Text="Enable" />
+                    </StackPanel>
+                  </Button>
+                  <Button Click="Disable_Click" IsEnabled="{x:Bind ViewModel.CanDisable, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.DisableTip, Mode=OneWay}"
+                          Visibility="{x:Bind ViewModel.IsSelectedDisabled, Mode=OneWay, Converter={StaticResource BoolVisible}, ConverterParameter=Invert}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <FontIcon Glyph="&#xE769;" FontSize="12" />
+                      <TextBlock Text="Disable" />
+                    </StackPanel>
+                  </Button>
+                  <Button Click="Remove_Click" IsEnabled="{x:Bind ViewModel.CanRemove, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.RemoveTip, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                      <TextBlock Text="Remove…" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <HyperlinkButton Content="Copy device id" Padding="4,2" Click="CopyId_Click" />
+                  <HyperlinkButton Content="Copy hardware ids" Padding="4,2" Click="CopyHardwareIds_Click" />
+                  <HyperlinkButton Content="Copy all details" Padding="4,2" Click="CopyDetails_Click" />
+                </StackPanel>
+              </StackPanel>
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Selected.Facts, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="devices:DeviceFact">
+                    <Grid ColumnSpacing="10" Padding="0,3">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Label}" Style="{StaticResource RowSecondaryTextStyle}" />
+                      <TextBlock Grid.Column="1" Text="{x:Bind Value}" FontSize="13" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

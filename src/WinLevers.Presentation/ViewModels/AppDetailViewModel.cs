@@ -39,7 +39,7 @@ public sealed class AppLeverRowViewModel
     /// A lever that does not exist for this app is shown, so the user can see
     /// that it does not, and cannot be set, so they cannot believe it was.
     /// </remarks>
-    public bool CanEdit => Target.IsTargetable && _currentKind != LeverStateKind.NotApplicable;
+    public bool CanEdit => _currentKind != LeverStateKind.NotApplicable;
 }
 
 /// <summary>One app in full: what it is, every lever's state, and the means to change them.</summary>

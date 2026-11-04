@@ -15,7 +15,10 @@
   <ScrollViewer>
     <StackPanel Padding="16,12" Spacing="12">
       <StackPanel Spacing="2">
-        <TextBlock Text="Privacy advisor" Style="{StaticResource PageTitleTextStyle}" />
+        <Grid>
+          <TextBlock Text="Privacy advisor" Style="{StaticResource PageTitleTextStyle}" VerticalAlignment="Center" />
+          <controls:ExportButton x:Name="Export" HorizontalAlignment="Right" />
+        </Grid>
         <TextBlock Text="{x:Bind ViewModel.Summary, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" />
       </StackPanel>
 
@@ -103,6 +106,7 @@
                       <ColumnDefinition Width="90" />
                       <ColumnDefinition Width="100" />
                     </Grid.ColumnDefinitions>
+                    <controls:SelectAllCheckBox Items="{x:Bind Allowed}" Path="IsSelected" />
                     <TextBlock Grid.Column="1" Text="APPLICATION" Style="{StaticResource TableHeaderTextStyle}" />
                     <TextBlock Grid.Column="2" Text="PUBLISHER" Style="{StaticResource TableHeaderTextStyle}" />
                     <TextBlock Grid.Column="3" Text="TYPE" Style="{StaticResource TableHeaderTextStyle}" />
@@ -145,7 +149,6 @@
                   <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,8,0,0">
                     <Button Content="{x:Bind DenySelectedLabel, Mode=OneWay}" Height="32"
                             IsEnabled="{x:Bind HasSelection, Mode=OneWay}" Click="DenySelected_Click" />
-                    <Button Content="Select all" Height="32" Click="SelectAll_Click" />
                     <Button Content="Clear" Height="32" Click="ClearSelection_Click" />
                   </StackPanel>
                 </StackPanel>

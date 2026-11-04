@@ -13,6 +13,10 @@
     <ApplicationIcon>Assets/WinLevers.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
 
+    <!-- Program.cs is the entry point, because the same exe is also the
+         administrator helper and has to decide which before WinUI starts. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+
     <Platforms>x64;ARM64</Platforms>
     <!-- Make a plain `dotnet build` work: default the platform rather than
          failing on AnyCPU, which WinUI does not support. -->

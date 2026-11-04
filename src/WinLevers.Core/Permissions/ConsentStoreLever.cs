@@ -1,6 +1,7 @@
 using WinLevers.Core.Apps;
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 
 namespace WinLevers.Core.Permissions;
 
@@ -149,9 +150,7 @@ public sealed class ConsentStoreLever : ILever
                 AppDisplayName: app.DisplayName,
                 Scope: Scope,
                 Target: target,
-                Hive: RegistryHive.CurrentUser,
-                KeyPath: keyPath,
-                ValueName: ValueName,
+                Address: SettingAddress.Registry(RegistryHive.CurrentUser, keyPath, ValueName),
                 // The value actually read, carried through verbatim rather than
                 // rebuilt from its parsed text: rebuilding as RegistryValue.String
                 // always produces REG_SZ, so a REG_EXPAND_SZ grant would come back

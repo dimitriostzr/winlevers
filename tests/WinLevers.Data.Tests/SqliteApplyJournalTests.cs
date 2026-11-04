@@ -2,6 +2,7 @@ using WinLevers.Core.Apply;
 using WinLevers.Core.Apps;
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 using WinLevers.Data.Journal;
 using Xunit;
 
@@ -86,7 +87,7 @@ public sealed class SqliteApplyJournalTests : IDisposable
             journal.RecordChange(batchId, Applied(name, null, "x"));
         }
 
-        Assert.Equal(["c", "a", "b"], journal.ChangesOf(batchId).Select(c => c.Op.ValueName));
+        Assert.Equal(["c", "a", "b"], journal.ChangesOf(batchId).Select(c => c.Op.Address.Name));
     }
 
     [Theory]
@@ -164,7 +165,7 @@ public sealed class SqliteApplyJournalTests : IDisposable
         Assert.Equal("Test app", op.AppDisplayName);
         Assert.Equal(LeverScope.User, op.Scope);
         Assert.Equal("test.lever", op.LeverId);
-        Assert.Equal(Key, op.KeyPath);
+        Assert.Equal(Key, op.Address.Path);
     }
 
     [Fact]
@@ -256,5 +257,5 @@ public sealed class SqliteApplyJournalTests : IDisposable
 
     private static WriteOp Op(string valueName, RegistryValue? newValue) =>
         new("test.lever", new AppKey("desktop:test"), "Test app", LeverScope.User, valueName,
-            RegistryHive.CurrentUser, Key, valueName, null, newValue);
+            SettingAddress.Registry(RegistryHive.CurrentUser, Key, valueName), null, newValue);
 }

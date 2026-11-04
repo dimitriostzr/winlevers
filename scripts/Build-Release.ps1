@@ -91,6 +91,17 @@ function Write-ThirdPartyNotices([string] $PublishDir, [string] $Rid) {
         Read-Text (Join-Path $cache "$($id.ToLowerInvariant())\$version\$file")
     }
 
+    # Versions resolved for this build, for packages that come in through
+    # others rather than being pinned here.
+    $resolved = @{}
+    $assets = Join-Path $root 'src\WinLevers.App\obj\project.assets.json'
+    if (Test-Path $assets) {
+        ((Get-Content -Raw $assets) | ConvertFrom-Json).libraries.PSObject.Properties.Name | ForEach-Object {
+            $id, $v = $_ -split '/', 2
+            $resolved[$id] = $v
+        }
+    }
+
     $sdk = $pinned['Microsoft.WindowsAppSDK']
     $toolkit = $pinned['CommunityToolkit.Mvvm']
     $sqlite = $pinned['SQLitePCLRaw.lib.e_sqlite3']
@@ -118,10 +129,28 @@ function Write-ThirdPartyNotices([string] $PublishDir, [string] $Rid) {
         ("SQLite`nPublic domain, https://sqlite.org/copyright.html`n`n" +
             'The author disclaims copyright to this source code. In place of a legal notice, here is a blessing: ' +
             'May you do good and not evil. May you find forgiveness for yourself and forgive others. ' +
-            'May you share freely, never taking more than you give.')
+            'May you share freely, never taking more than you give.'),
+        ("System.Diagnostics.EventLog $($pinned['System.Diagnostics.EventLog'])`nMIT licence, https://github.com/dotnet/runtime`n`n" +
+            'Copyright (c) .NET Foundation and Contributors. Licensed under the same MIT licence as the .NET runtime above.'),
+        ("C#/WinRT projection: WinRT.Runtime.dll and Microsoft.Windows.SDK.NET.dll`nMIT licence, https://github.com/microsoft/CsWinRT`n`n" +
+            "Copyright (c) Microsoft Corporation.`n`n" +
+            'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), ' +
+            'to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, ' +
+            'and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: ' +
+            'The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. ' +
+            'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, ' +
+            'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER ' +
+            'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.')
     )
 
-    $text = "WinLevers bundles the components below. Each keeps its own licence.`n`n" +
+    # WebView2 comes with WinUI; its licence goes in whenever its DLL ships.
+    if ((Test-Path (Join-Path $PublishDir 'Microsoft.Web.WebView2.Core.dll')) -and $resolved['Microsoft.Web.WebView2']) {
+        $webview = $resolved['Microsoft.Web.WebView2']
+        $sections += ("Microsoft Edge WebView2 SDK $webview`nhttps://aka.ms/webview2`n`n" +
+            (Read-Package 'Microsoft.Web.WebView2' $webview 'LICENSE.txt'))
+    }
+
+    $text = "FlosForge WinLevers bundles the components below. Each keeps its own licence.`n`n" +
         (($sections | ForEach-Object { "$rule`n$_" }) -join "`n`n") + "`n"
     [IO.File]::WriteAllText((Join-Path $PublishDir 'THIRD_PARTY_NOTICES.txt'), $text.Replace("`r`n", "`n"))
     Copy-Item (Join-Path $root 'LICENSE') (Join-Path $PublishDir 'LICENSE.txt')
@@ -169,22 +198,36 @@ if ($Publish) {
     $tag = "v$Version"
     Push-Location $root
     try {
-        foreach ($t in (gh release list --limit 100 --json tagName -q '.[].tagName')) {
-            if ($t) {
-                Write-Host "== Deleting release $t"
-                gh release delete $t --yes --cleanup-tag
-                if ($LASTEXITCODE -ne 0) { throw "Could not delete release $t." }
-            }
+        $title = "FlosForge WinLevers $Version"
+        $notes = Join-Path $PSScriptRoot 'release-notes.md'
+        $existing = @(gh release list --limit 100 --json tagName -q '.[].tagName') | Where-Object { $_ }
+
+        # The new release goes up first, and only once it is there are the
+        # old ones removed: an upload that fails half way leaves the previous
+        # release, and every download link, as it was.
+        if ($existing -contains $tag) {
+            Write-Host "== Replacing the files of release $tag"
+            gh release upload $tag (Get-ChildItem $out -File).FullName --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'gh release upload failed.' }
+            gh release edit $tag --title $title --notes-file $notes --latest
+            if ($LASTEXITCODE -ne 0) { throw 'gh release edit failed.' }
         }
-        # A tag left without a release would pin the new one to an old commit.
-        if ((gh api "repos/{owner}/{repo}/git/matching-refs/tags/$tag" -q '.[].ref') -contains "refs/tags/$tag") {
-            gh api -X DELETE "repos/{owner}/{repo}/git/refs/tags/$tag" | Out-Null
+        else {
+            # A tag left without a release would pin the new one to an old commit.
+            if ((gh api "repos/{owner}/{repo}/git/matching-refs/tags/$tag" -q '.[].ref') -contains "refs/tags/$tag") {
+                gh api -X DELETE "repos/{owner}/{repo}/git/refs/tags/$tag" | Out-Null
+            }
+
+            Write-Host "== Creating release $tag"
+            gh release create $tag (Get-ChildItem $out -File).FullName --target $sha --latest --title $title --notes-file $notes
+            if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
         }
 
-        Write-Host "== Creating release $tag"
-        gh release create $tag (Get-ChildItem $out -File).FullName --target $sha --latest `
-            --title "WinLevers $Version" --notes-file (Join-Path $PSScriptRoot 'release-notes.md')
-        if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
+        foreach ($t in $existing | Where-Object { $_ -ne $tag }) {
+            Write-Host "== Deleting the earlier release $t"
+            gh release delete $t --yes --cleanup-tag
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete release $t; delete it by hand." }
+        }
     }
     finally { Pop-Location }
 }

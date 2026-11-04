@@ -164,12 +164,12 @@ public class GpuPreferenceLeverTests
         Assert.Equal([ExeA, ExeB], plan.Ops.Select(op => op.Target));
         Assert.All(plan.Ops, op =>
         {
-            Assert.Equal(RegistryHive.CurrentUser, op.Hive);
-            Assert.Equal(Key, op.KeyPath);
+            Assert.Equal(RegistryHive.CurrentUser, op.Address.Hive);
+            Assert.Equal(Key, op.Address.Path);
             Assert.Equal("GpuPreference=2;", op.NewValue!.AsString());
             Assert.Null(op.OldValue);
         });
-        Assert.Equal(ExeA, plan.Ops[0].ValueName);
+        Assert.Equal(ExeA, plan.Ops[0].Address.Name);
     }
 
     [Fact]

@@ -20,7 +20,7 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Spacing="2">
-          <TextBlock Text="Dashboard" Style="{StaticResource PageTitleTextStyle}" />
+          <TextBlock Text="Privacy overview" Style="{StaticResource PageTitleTextStyle}" />
           <TextBlock Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}"
                      Style="{StaticResource RowSecondaryTextStyle}" />
         </StackPanel>
@@ -40,6 +40,8 @@
                   ToolTipService.ToolTip="One row per app, one column per lever" />
           <Button Content="Export Markdown…" Click="ExportMarkdown_Click"
                   ToolTipService.ToolTip="A readable report: summary, then each lever's explicit settings" />
+          <Button x:Name="FullReportButton" Content="Full report…" Click="FullReport_Click"
+                  ToolTipService.ToolTip="Every area of WinLevers in one Markdown file: permissions, environment, startup, USB devices and history. It names programs, folders and devices on this PC; WinLevers writes it only where you choose." />
         </StackPanel>
       </Grid>
 

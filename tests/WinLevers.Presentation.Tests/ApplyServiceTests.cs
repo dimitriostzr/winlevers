@@ -39,7 +39,7 @@ public class ApplyServiceTests : IDisposable
 
         // Captured with the pre-batch values, which is what makes it a recovery
         // path rather than a copy of the result.
-        var entry = Assert.Single(_snapshots.Saved.Single().Entries, e => e.KeyPath.Contains("a.exe"));
+        var entry = Assert.Single(_snapshots.Saved.Single().Entries, e => e.Address.Path.Contains("a.exe"));
         Assert.Equal(ConsentStoreLever.Allow, entry.Value?.AsString());
     }
 

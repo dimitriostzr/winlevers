@@ -2,6 +2,7 @@ using WinLevers.Core.Apply;
 using WinLevers.Core.Apps;
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 using Xunit;
 
 namespace WinLevers.Core.Tests.Apply;
@@ -45,7 +46,7 @@ public class BatchExecutorTests
         world.Execute(Plan(Op("a", RegistryValue.String("after"))));
 
         var entry = Assert.Single(Assert.Single(world.Snapshots.Saved).Entries);
-        Assert.Equal("a", entry.ValueName);
+        Assert.Equal("a", entry.Address.Name);
         Assert.Equal(RegistryValue.String("before"), entry.Value);
     }
 
@@ -218,7 +219,7 @@ public class BatchExecutorTests
 
     private static WriteOp Op(string valueName, RegistryValue? newValue, RegistryValue? old = null) =>
         new("test.lever", new AppKey("desktop:test"), "Test app", LeverScope.User, valueName,
-            RegistryHive.CurrentUser, Key, valueName, old, newValue);
+            SettingAddress.Registry(RegistryHive.CurrentUser, Key, valueName), old, newValue);
 
     /// <summary>The registry, the seams and the trace that records their order.</summary>
     private sealed class World
@@ -335,7 +336,7 @@ public class BatchExecutorTests
 
         public void RecordChange(Guid batchId, ChangeResult change)
         {
-            trace.Add($"record:{change.Op.ValueName}");
+            trace.Add($"record:{change.Op.Address.Name}");
             Changes.Add(change);
         }
 

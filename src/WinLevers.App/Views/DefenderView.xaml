@@ -1,0 +1,148 @@
+<UserControl
+    x:Class="WinLevers.App.Views.DefenderView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:defender="using:WinLevers.Presentation.Defender">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <services:StringToVisibilityConverter x:Key="TextVisible" />
+    <services:StateToneToBrushConverter x:Key="ToneBrush" />
+  </UserControl.Resources>
+
+  <ScrollViewer Padding="0,0,16,0">
+    <StackPanel Padding="16,12" Spacing="14">
+
+      <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Microsoft Defender" Style="{StaticResource PageTitleTextStyle}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <HyperlinkButton Content="Windows Security" NavigateUri="windowsdefender://threat/" ToolTipService.ToolTip="Open Virus &amp; threat protection in Windows Security" />
+          <controls:ExportButton x:Name="Export" />
+          <Button Height="32" Click="Refresh_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon Glyph="&#xE72C;" FontSize="13" />
+              <TextBlock Text="Check again" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <InfoBar Severity="Warning" IsClosable="False" Title="Not everything could be read" Message="{x:Bind ViewModel.Problems, Mode=OneWay}"
+               IsOpen="{x:Bind ViewModel.HasProblems, Mode=OneWay}" />
+
+      <!-- A scan still running in Defender's service, which outlives the window that asked for it. -->
+      <InfoBar Severity="Informational" IsClosable="False" Title="A scan is running" Message="{x:Bind ViewModel.RunningScan, Mode=OneWay}"
+               IsOpen="{x:Bind ViewModel.HasRunningScan, Mode=OneWay}">
+        <InfoBar.ActionButton>
+          <Button Content="Stop the scan" Click="StopRunning_Click" />
+        </InfoBar.ActionButton>
+      </InfoBar>
+
+      <!-- The headline: a pale tint of its state behind an icon and words, never colour alone. -->
+      <Border Style="{StaticResource CardBorderStyle}" Padding="16,14"
+              Background="{x:Bind ViewModel.HeadlineTone, Mode=OneWay, Converter={StaticResource ToneBrush}, ConverterParameter=Fill}">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon Glyph="{x:Bind ViewModel.HeadlineGlyph, Mode=OneWay}" FontSize="32" VerticalAlignment="Center"
+                    Foreground="{x:Bind ViewModel.HeadlineTone, Mode=OneWay, Converter={StaticResource ToneBrush}}" />
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="{x:Bind ViewModel.Headline, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None">
+              <Run Text="Security intelligence:" /> <Run Text="{x:Bind ViewModel.SignaturesText, Mode=OneWay}" />
+            </TextBlock>
+            <TextBlock Text="{x:Bind ViewModel.LastScanText, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+            <TextBlock Text="{x:Bind ViewModel.VersionsText, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+            <TextBlock Text="{x:Bind ViewModel.IntelligenceStatus, Mode=OneWay}" FontSize="13" TextWrapping="Wrap"
+                       Visibility="{x:Bind ViewModel.IntelligenceStatus, Mode=OneWay, Converter={StaticResource TextVisible}}" />
+          </StackPanel>
+          <Button Grid.Column="2" VerticalAlignment="Center" Click="Update_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                  ToolTipService.ToolTip="Get the latest security intelligence from Microsoft">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon Glyph="&#xE896;" FontSize="13" />
+              <TextBlock Text="Update intelligence" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
+      <Grid ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource CardBorderStyle}" Padding="16,12" VerticalAlignment="Stretch">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Protections" Style="{StaticResource SectionHeaderTextStyle}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Protections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="defender:ProtectionRow">
+                  <Grid ColumnSpacing="10" Padding="0,5" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Center" Foreground="{x:Bind Tone, Converter={StaticResource ToneBrush}}" />
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{x:Bind Name}" Style="{StaticResource RowPrimaryTextStyle}" />
+                      <TextBlock Text="{x:Bind Detail}" Style="{StaticResource RowSecondaryTextStyle}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind State}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+                       Text="WinLevers only reads these. Switch them in Windows Security, where tamper protection guards them." />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Padding="16,12" VerticalAlignment="Stretch">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Scan" Style="{StaticResource SectionHeaderTextStyle}" />
+            <TextBlock Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+                       Text="Runs Defender's own scan, as Windows Security does. Anything found is dealt with by Defender and shows under Detections." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Style="{StaticResource AccentButtonStyle}" Content="Quick scan" Click="Quick_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                      ToolTipService.ToolTip="The places malware usually hides; a few minutes" />
+              <Button Content="Full scan" Click="Full_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                      ToolTipService.ToolTip="Every file on every drive; an hour or more" />
+            </StackPanel>
+            <Grid ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBox PlaceholderText="A file or folder to scan" Text="{x:Bind ViewModel.CustomPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <Button Grid.Column="1" Content="Browse…" Click="Browse_Click" />
+              <Button Grid.Column="2" Content="Scan it" Click="Custom_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+            </Grid>
+            <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.ScanStatus, Mode=OneWay, Converter={StaticResource TextVisible}}">
+              <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind ViewModel.ScanStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Stop" Click="Stop_Click" Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay, Converter={StaticResource BoolVisible}}" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

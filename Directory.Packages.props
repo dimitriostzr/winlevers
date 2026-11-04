@@ -29,6 +29,8 @@
          WinLevers.Presentation and be tested on a machine that cannot compile
          XAML. Versions match the sibling windows-* projects. -->
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.3.1" />
+    <!-- The Event Log API for the Logs page, from Microsoft; Windows-only. -->
+    <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.10" />
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2526" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />

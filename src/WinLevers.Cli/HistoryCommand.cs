@@ -53,7 +53,7 @@ internal static class HistoryCommand
             return 2;
         }
 
-        var plan = new RevertPlanner(registry).Plan(changes);
+        var plan = new RevertPlanner(WinLevers.Windows.WindowsSettingStore.Create()).Plan(changes);
 
         Console.WriteLine($"{plan.Ops.Count} to put back, {plan.Skipped.Count} left alone");
         Console.WriteLine();
@@ -86,7 +86,7 @@ internal static class HistoryCommand
             }
         }
 
-        var executor = new BatchExecutor(registry, new JsonSnapshotStore(), journal);
+        var executor = new BatchExecutor(WinLevers.Windows.WindowsSettingStore.Create(), new JsonSnapshotStore(), journal);
         var result = executor.Execute(plan.AsBatch(), BatchKind.Revert);
 
         // Linked only once the revert has actually run, so an abandoned revert

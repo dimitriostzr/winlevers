@@ -15,6 +15,12 @@ public partial class App : Application
     /// </remarks>
     public static Window? Shell { get; private set; }
 
+    /// <summary>Whether the main window is the one in front, so notifications can stay quiet.</summary>
+    public static bool IsInFront { get; set; } = true;
+
+    /// <summary>A .winlevers file WinLevers was started with, by a double-click in Explorer, to open once the window is up; null otherwise.</summary>
+    public static string? ProfileToOpen { get; set; }
+
     /// <summary>Creates the application and its container.</summary>
     public App()
     {
@@ -37,6 +43,7 @@ public partial class App : Application
         };
 
         Services = AppHost.Build();
+        RowShading.Shade = GetService<UiSettingsStore>().Current.AlternateRowShading;
 
         LaunchTheme = GetService<UiSettingsStore>().Current.Theme switch
         {
@@ -71,7 +78,11 @@ public partial class App : Application
     /// <inheritdoc/>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        var notifications = GetService<WindowsNotifications>();
+        notifications.Register();
+
         Shell = new MainWindow();
+        Shell.Closed += (_, _) => notifications.Unregister();
         Shell.Activate();
     }
 }

@@ -26,16 +26,16 @@ public sealed partial class StartupDisclaimerDialog : ContentDialog
 
     // SystemPropertiesProtection.exe is the System Properties page with the
     // System Protection tab selected, where Create… makes a restore point.
-    // Opening it is the most this app will do: creating a restore point is a
-    // machine-wide, elevated operation, and WinLevers writes nothing
-    // machine-wide.
+    // Opening it is the most this app will do: a restore point covers far
+    // more than the settings WinLevers manages, so making one is left to the
+    // user.
     private void OpenRestorePoint_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             RestorePointError.Visibility = Visibility.Collapsed;
 
-            Process.Start(new ProcessStartInfo("SystemPropertiesProtection.exe")
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "SystemPropertiesProtection.exe"))
             {
                 UseShellExecute = true,
             });

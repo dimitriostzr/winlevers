@@ -1,0 +1,26 @@
+<UserControl
+    x:Class="WinLevers.App.Controls.ExportButton"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <DropDownButton Height="32" ToolTipService.ToolTip="Save what this page shows. The file names programs, folders and devices on this PC; WinLevers writes it only where you choose.">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <FontIcon Glyph="&#xEDE1;" FontSize="13" />
+      <TextBlock Text="Export" />
+    </StackPanel>
+    <DropDownButton.Flyout>
+      <MenuFlyout Placement="BottomEdgeAlignedRight">
+        <MenuFlyoutItem Text="CSV…" Click="Csv_Click">
+          <MenuFlyoutItem.Icon>
+            <FontIcon Glyph="&#xE80A;" />
+          </MenuFlyoutItem.Icon>
+        </MenuFlyoutItem>
+        <MenuFlyoutItem Text="Markdown report…" Click="Markdown_Click">
+          <MenuFlyoutItem.Icon>
+            <FontIcon Glyph="&#xE8A5;" />
+          </MenuFlyoutItem.Icon>
+        </MenuFlyoutItem>
+      </MenuFlyout>
+    </DropDownButton.Flyout>
+  </DropDownButton>
+</UserControl>

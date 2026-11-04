@@ -194,21 +194,8 @@ public sealed partial class AppsView : UserControl
         }
     }
 
-    private void SelectAll_Click(object sender, RoutedEventArgs e)
-    {
-        if (SelectAllBox.IsChecked == true)
-        {
-            ViewModel.SelectAllVisible();
-        }
-        else
-        {
-            ViewModel.ClearSelection();
-        }
-    }
-
     private void ClearSelection_Click(object sender, RoutedEventArgs e)
     {
-        SelectAllBox.IsChecked = false;
         ViewModel.ClearSelection();
     }
 
@@ -248,7 +235,6 @@ public sealed partial class AppsView : UserControl
         // Rescan before reporting, so the numbers the user is shown are the
         // machine's and not the plan's.
         ViewModel.Rescan();
-        SelectAllBox.IsChecked = false;
         RebuildForLens();
 
         await PreviewFlow.ShowOutcomeAsync(XamlRoot, result);

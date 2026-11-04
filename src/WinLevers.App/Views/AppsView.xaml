@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
     xmlns:vm="using:WinLevers.Presentation.ViewModels">
 
   <UserControl.Resources>
@@ -79,8 +80,7 @@
         <ColumnDefinition Width="100" />
       </Grid.ColumnDefinitions>
 
-      <CheckBox x:Name="SelectAllBox" MinWidth="0" Click="SelectAll_Click"
-                ToolTipService.ToolTip="Select everything the filters are showing" />
+      <controls:SelectAllCheckBox Items="{x:Bind ViewModel.Rows}" Path="IsSelected" />
       <!-- Click sorts by the column; again flips it. The arrow comes with
            the label from the shell, so the header and the order cannot
            disagree. -->

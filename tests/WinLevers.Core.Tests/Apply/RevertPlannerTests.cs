@@ -2,6 +2,7 @@ using WinLevers.Core.Apply;
 using WinLevers.Core.Apps;
 using WinLevers.Core.Levers;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 using Xunit;
 
 namespace WinLevers.Core.Tests.Apply;
@@ -19,8 +20,8 @@ public class RevertPlannerTests
         var op = Assert.Single(new RevertPlanner(registry).Plan([change]).Ops);
 
         Assert.Equal(RegistryValue.String("original"), op.NewValue);
-        Assert.Equal(Key, op.KeyPath);
-        Assert.Equal("a", op.ValueName);
+        Assert.Equal(Key, op.Address.Path);
+        Assert.Equal("a", op.Address.Name);
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public class RevertPlannerTests
             Applied("c", RegistryValue.String("3"), "z"),
         ]);
 
-        Assert.Equal(["c", "b", "a"], plan.Ops.Select(op => op.ValueName));
+        Assert.Equal(["c", "b", "a"], plan.Ops.Select(op => op.Address.Name));
     }
 
     [Fact]
@@ -148,7 +149,7 @@ public class RevertPlannerTests
             Applied("b", RegistryValue.String("2"), "we-wrote-b"),
         ]);
 
-        Assert.Equal("b", Assert.Single(plan.Ops).ValueName);
+        Assert.Equal("b", Assert.Single(plan.Ops).Address.Name);
         Assert.Single(plan.Skipped);
     }
 
@@ -204,7 +205,7 @@ public class RevertPlannerTests
 
     private static WriteOp Op(string valueName, RegistryValue? newValue) =>
         new("test.lever", new AppKey("desktop:test"), "Test app", LeverScope.User, valueName,
-            RegistryHive.CurrentUser, Key, valueName, null, newValue);
+            SettingAddress.Registry(RegistryHive.CurrentUser, Key, valueName), null, newValue);
 
     private sealed class NullSnapshotStore : ISnapshotStore
     {

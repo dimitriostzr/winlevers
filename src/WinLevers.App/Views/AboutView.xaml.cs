@@ -36,7 +36,7 @@ public sealed partial class AboutView : UserControl
         try
         {
             Directory.CreateDirectory(AppDiagnostics.Directory);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{AppDiagnostics.Directory}\"")
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{AppDiagnostics.Directory}\"")
             {
                 UseShellExecute = true,
             });

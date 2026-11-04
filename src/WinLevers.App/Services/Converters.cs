@@ -17,10 +17,28 @@ namespace WinLevers.App.Services;
 /// </remarks>
 internal static class ThemeBrushes
 {
+    // Every coloured cell of every table asks, so the answer is kept per
+    // theme: walking the merged dictionaries each time was a cost paid per
+    // row whenever rows were realised, scrolling and resizing included.
+    private static readonly Dictionary<(string Theme, string Key), Brush> Cache = [];
+
     public static Brush Find(string key)
     {
         var theme = (App.Shell?.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Light;
         var themeKey = theme == ElementTheme.Dark ? "Default" : "Light";
+
+        if (Cache.TryGetValue((themeKey, key), out var cached))
+        {
+            return cached;
+        }
+
+        var found = Look(key, themeKey);
+        Cache[(themeKey, key)] = found;
+        return found;
+    }
+
+    private static Brush Look(string key, string themeKey)
+    {
 
         foreach (var dictionary in All(Application.Current.Resources))
         {
@@ -73,6 +91,13 @@ public sealed partial class StateToneToBrushConverter : IValueConverter
     /// <inheritdoc/>
     public object Convert(object value, Type targetType, object parameter, string language)
     {
+        // "Text": no tone means ordinary text, for rows coloured only while
+        // something is happening to them.
+        if (value is not StateTone && parameter as string == "Text")
+        {
+            return ThemeBrushes.Find("TextFillColorPrimaryBrush");
+        }
+
         var role = value is StateTone tone
             ? tone switch
             {

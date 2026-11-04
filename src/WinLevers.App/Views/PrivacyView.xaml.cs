@@ -13,6 +13,7 @@ public sealed partial class PrivacyView : UserControl
     {
         InitializeComponent();
         ViewModel = App.GetService<PrivacyAdvisorViewModel>();
+        Export.Source = ViewModel;
     }
 
     /// <summary>The findings and the actions on them.</summary>
@@ -31,8 +32,6 @@ public sealed partial class PrivacyView : UserControl
             ViewModel.ShowLens(finding);
         }
     }
-
-    private void SelectAll_Click(object sender, RoutedEventArgs e) => FindingOf(sender)?.SelectAll();
 
     private void ClearSelection_Click(object sender, RoutedEventArgs e) => FindingOf(sender)?.ClearSelection();
 

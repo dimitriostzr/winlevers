@@ -1,21 +1,20 @@
 using WinLevers.Core.Apps;
 using WinLevers.Core.Registry;
+using WinLevers.Core.Settings;
 
 namespace WinLevers.Core.Levers;
 
-/// <summary>One registry write, shaped so it can become one journal row.</summary>
+/// <summary>One change to one setting, shaped so it can become one journal row.</summary>
 /// <param name="LeverId">The lever that produced this op.</param>
-/// <param name="AppKey">The app the op belongs to.</param>
-/// <param name="AppDisplayName">The app's name, copied so history survives its uninstall.</param>
-/// <param name="Scope">Whether undoing this needs elevation.</param>
-/// <param name="Target">The package family name or executable path written for.</param>
-/// <param name="Hive">The hive to write in.</param>
-/// <param name="KeyPath">The key to write under.</param>
-/// <param name="ValueName">The value to write.</param>
+/// <param name="AppKey">The app, or other subject, the op belongs to.</param>
+/// <param name="AppDisplayName">The subject's name, copied so history survives its uninstall.</param>
+/// <param name="Scope">Whether this needs elevation; Machine ops run in the administrator helper.</param>
+/// <param name="Target">The package family name, executable path or item written for.</param>
+/// <param name="Address">The setting to change.</param>
 /// <param name="OldValue">What is there now; null means absent.</param>
 /// <param name="NewValue">What to write; null means delete, reverting to Not set.</param>
 /// <remarks>
-/// One op per registry write, never one per app-lever pair. A lever that fans
+/// One op per setting written, never one per app-lever pair. A lever that fans
 /// out across four executables produces four ops with four different previous
 /// values, and a revert has to put each one back where it came from.
 ///
@@ -30,8 +29,17 @@ public sealed record WriteOp(
     string AppDisplayName,
     LeverScope Scope,
     string Target,
-    RegistryHive Hive,
-    string KeyPath,
-    string ValueName,
+    SettingAddress Address,
     RegistryValue? OldValue,
-    RegistryValue? NewValue);
+    RegistryValue? NewValue)
+{
+    /// <summary>Whether the write is refused when the setting no longer holds <see cref="OldValue"/>.</summary>
+    /// <remarks>
+    /// Off for levers. A permission read at scan time and changed since is
+    /// still the user's to set, and the journal records what was really
+    /// replaced. On for a value the user edited by hand, such as PATH: an
+    /// installer may have added to it since, and writing the user's older
+    /// copy over that would quietly undo the install.
+    /// </remarks>
+    public bool RequireUnchanged { get; init; }
+}

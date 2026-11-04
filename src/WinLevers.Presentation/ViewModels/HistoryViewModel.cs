@@ -141,6 +141,15 @@ public sealed class BatchRowViewModel
     /// <summary>When it ran, in the reader's own timezone.</summary>
     public string When => _batch.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
 
+    /// <summary>When it ran.</summary>
+    public DateTimeOffset StartedUtc => _batch.StartedUtc;
+
+    /// <summary>How many writes landed.</summary>
+    public int OkCount => _batch.OkCount;
+
+    /// <summary>How many writes failed.</summary>
+    public int FailCount => _batch.FailCount;
+
     /// <summary>Apply, Revert or Restore.</summary>
     public string Kind => _batch.Kind.ToString();
 
@@ -187,10 +196,10 @@ public sealed class ChangeRowViewModel
     public string Target => _change.Op.Target;
 
     /// <summary>What it was, with absence spelled out rather than left blank.</summary>
-    public string OldValue => Show(_change.ReplacedValue);
+    public string OldValue => ChangeLabel.For(_change.Op.LeverId, _change.ReplacedValue);
 
     /// <summary>What it became.</summary>
-    public string NewValue => Show(_change.Op.NewValue);
+    public string NewValue => ChangeLabel.For(_change.Op.LeverId, _change.Op.NewValue);
 
     /// <summary>What the write did, as one readable phrase.</summary>
     /// <remarks>
@@ -205,10 +214,4 @@ public sealed class ChangeRowViewModel
 
     /// <summary>Why it did not, or null when it did.</summary>
     public string? FailureReason => _change.FailureReason;
-
-    // "Not set" rather than an empty cell. The difference between an absent
-    // value and a blank one is the difference between a revert that deletes and
-    // a revert that writes, and the journal is where a user checks which.
-    private static string Show(Core.Registry.RegistryValue? value) =>
-        value is null ? "Not set" : LeverValueLabel.For(value.AsString() ?? value.Kind.ToString());
 }

@@ -1,0 +1,114 @@
+<UserControl
+    x:Class="WinLevers.App.Views.DefaultAppsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:WinLevers.App.Services"
+    xmlns:controls="using:WinLevers.App.Controls"
+    xmlns:core="using:WinLevers.Core.Programs"
+    xmlns:programs="using:WinLevers.Presentation.Programs">
+
+  <UserControl.Resources>
+    <services:BoolToVisibilityConverter x:Key="BoolVisible" />
+    <CollectionViewSource x:Name="Grouped" IsSourceGrouped="True" />
+  </UserControl.Resources>
+
+  <Grid Padding="16,12" RowSpacing="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+        <TextBlock Text="Default apps" Style="{StaticResource PageTitleTextStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <HyperlinkButton Content="Default apps in Settings" NavigateUri="ms-settings:defaultapps" />
+        <controls:ExportButton x:Name="Export" />
+        <Button Height="32" Click="Refresh_Click">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <FontIcon Glyph="&#xE72C;" FontSize="13" />
+            <TextBlock Text="Check again" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Grid.Row="1" Style="{StaticResource RowSecondaryTextStyle}" TextWrapping="Wrap" TextTrimming="None"
+               Text="Which app opens each file type and link. Change… opens Windows' own chooser: pick an app and Always, and Windows records it properly. Windows 11 blocks other programs from writing these settings, so WinLevers never does. A copy is kept so a default that an update or installer resets shows here." />
+
+    <!-- Defaults reset since last time. -->
+    <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="14,10" Background="{ThemeResource StateCautionFillBrush}"
+            Visibility="{x:Bind ViewModel.HasChanges, Mode=OneWay, Converter={StaticResource BoolVisible}}">
+      <StackPanel Spacing="6">
+        <TextBlock Text="Changed since you last looked" Style="{StaticResource SectionHeaderTextStyle}" />
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Changes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="core:DefaultAppChange">
+              <Grid ColumnSpacing="10" Padding="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="90" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind Type}" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap">
+                  <Run Text="{x:Bind Before}" /> <Run Text="→" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /> <Run Text="{x:Bind After}" FontWeight="SemiBold" />
+                </TextBlock>
+                <Button Grid.Column="2" Content="Change…" Tag="{x:Bind Type}" Click="Change_Click" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="These are fine" Click="Remember_Click" ToolTipService.ToolTip="Compare with the defaults as they are now from here on" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12">
+      <TextBox Width="260" Height="32" PlaceholderText="Find a type or app" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+      <CheckBox Content="Show every type you chose a default for" MinWidth="0" IsChecked="{x:Bind ViewModel.ShowAllChosen, Mode=TwoWay}" />
+    </StackPanel>
+
+    <ListView Grid.Row="4" ItemsSource="{x:Bind Grouped.View, Mode=OneWay}" services:RowShading.IsEnabled="True" Padding="0,0,16,0" SelectionMode="None">
+      <ListView.GroupStyle>
+        <GroupStyle>
+          <GroupStyle.HeaderTemplate>
+            <DataTemplate x:DataType="programs:DefaultAppGroup">
+              <TextBlock Text="{x:Bind Key}" Style="{StaticResource SectionHeaderTextStyle}" Margin="0,8,0,0" />
+            </DataTemplate>
+          </GroupStyle.HeaderTemplate>
+        </GroupStyle>
+      </ListView.GroupStyle>
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="12,5" />
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="core:DefaultApp">
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="100" />
+              <ColumnDefinition Width="1.2*" />
+              <ColumnDefinition Width="2*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind Type}" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{x:Bind AppName}" Style="{StaticResource RowPrimaryTextStyle}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{x:Bind AppPath}" Style="{StaticResource RowSecondaryTextStyle}" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind AppPath}" />
+            <Button Grid.Column="3" Content="Change…" Tag="{x:Bind Type}" Click="Change_Click" />
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</UserControl>

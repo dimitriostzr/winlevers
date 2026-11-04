@@ -1,5 +1,12 @@
-WinLevers changes the privacy permissions and GPU preference of many installed apps at once,
-shows every registry write before it happens, and can put any change back.
+FlosForge WinLevers puts Windows' settings in one place: app permissions for every app at once,
+environment variables, startup items, services, firewall, Defender, updates, devices, tweaks,
+power, notifications, networks and profiles to share settings. Every setting it changes is shown
+first, journaled, and can be put back from History.
+
+**New in 0.2.1:** WinLevers no longer disables or removes a connected keyboard, mouse, USB
+controller or the Bluetooth radio, warns over Remote Desktop before a change that would end the
+session, and asks before every action that changes something. 0.2.0 brought everything beyond app permissions; see the
+[changelog](https://github.com/dimitriostzr/winlevers/blob/main/CHANGELOG.md).
 
 ## Download
 
@@ -14,9 +21,12 @@ shows every registry write before it happens, and can put any change back.
 Requires Windows 10 version 1809 or later, 64-bit. Nothing else needs to be installed: the .NET
 runtime and the Windows App SDK are included.
 
-The installer installs for the current user only, into `%LOCALAPPDATA%\Programs\WinLevers`, and
-never asks for administrator rights. Uninstalling leaves the journal, snapshots and settings in
-`%LOCALAPPDATA%\WinLevers`, so the record of what the app changed is not lost.
+The installer installs for everyone into `C:\Program Files\WinLevers` and asks for administrator
+rights once; it replaces a 0.1.0 installed for you only. The app itself runs without them and
+asks only for a batch of machine-wide changes. The portable zip makes machine-wide changes only
+from a folder nobody but you and administrators can change. Uninstalling leaves the journal,
+snapshots, profiles and settings in `%LOCALAPPDATA%\WinLevers`, so the record of what the app
+changed is not lost.
 
 ## First run: the Windows warnings
 

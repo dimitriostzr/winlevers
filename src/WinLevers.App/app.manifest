@@ -10,8 +10,10 @@
   <!--
     No requestedExecutionLevel of any kind, deliberately. The app must start
     unelevated so a standard user can read and manage their own HKCU settings.
-    Machine scope is inert until the user asks for an elevated relaunch, which
-    is D3: WinLevers never seizes privilege it was not given.
+    Machine-wide changes are made by a short-lived copy of this exe, started
+    with -elevated-apply through a UAC prompt for each batch that needs one;
+    the app itself never runs elevated. D3: WinLevers never seizes privilege
+    it was not given.
   -->
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>

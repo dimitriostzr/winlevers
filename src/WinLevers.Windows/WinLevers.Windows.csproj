@@ -9,10 +9,18 @@
          there, but a Windows-only project that cannot even be built off Windows
          would reach the test machine having never seen a compiler. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <!-- LibraryImport generates its marshalling as unsafe code. Used only for
+         the Service Control Manager calls in WindowsServices. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../WinLevers.Core/WinLevers.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Diagnostics.EventLog" />
   </ItemGroup>
 
 </Project>
