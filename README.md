@@ -19,9 +19,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dimitriostzr/winlevers/releases/latest"><strong>⬇&nbsp;Download the latest release</strong></a><br />
-  Windows 10 and 11 (x64 and Arm) · installer or portable<br />
-  <sub>Free, no account. <a href="#first-run-the-windows-warnings">First-run notes</a> · <a href="#build-it-yourself">Build it yourself</a></sub>
+  <a href="#build-it-yourself"><strong>Build it yourself</strong></a><br />
+  Windows 10 and 11 (x64 and Arm), from source<br />
+  <sub>Free, no account. <a href="#download">Why there are no ready-made downloads</a></sub>
 </p>
 
 <picture>
@@ -47,52 +47,11 @@
 
 ## Download
 
-Ready-to-run builds are on the [Releases](https://github.com/dimitriostzr/winlevers/releases/latest) page. Pick the file for your system; each link below always fetches the latest version:
+**Ready-made downloads are no longer offered**, and thank you to everyone who used them. They weren't code-signed, so there was no reliable way for you to confirm that a download really came from this project, and as this is a personal project, I can't promise to rebuild them every time a dependency receives a security fix. Building from source is the safer route: you run exactly the code you can read here, always with the latest fixes. Sorry for the extra step, and thank you for understanding.
 
-| System                      | File | Notes |
-| --------------------------- | ---- | ----- |
-| Windows 10 / 11             | [`WinLevers-win-x64-setup.exe`](https://github.com/dimitriostzr/winlevers/releases/latest/download/WinLevers-win-x64-setup.exe) | Installs for everyone into `C:\Program Files\WinLevers`, asking for administrator rights once. Replaces a 0.1.0 installed for you only. |
-| Windows 11 on Arm           | [`WinLevers-win-arm64-setup.exe`](https://github.com/dimitriostzr/winlevers/releases/latest/download/WinLevers-win-arm64-setup.exe) | The same. |
-| Windows, without installing | [`WinLevers-win-x64-portable.zip`](https://github.com/dimitriostzr/winlevers/releases/latest/download/WinLevers-win-x64-portable.zip) or [`…-arm64-portable.zip`](https://github.com/dimitriostzr/winlevers/releases/latest/download/WinLevers-win-arm64-portable.zip) | Unzip into a folder of your own and run `WinLevers.App.exe`. No Start menu entry or uninstaller. Machine-wide changes work only if nobody but you and administrators can change that folder. |
+The steps are in [Build it yourself](#build-it-yourself). WinLevers runs on Windows 10 version 1809
+or later, 64-bit.
 
-Windows 10 version 1809 or later, 64-bit. Nothing else needs to be installed: the .NET runtime
-and the Windows App SDK are included. Uninstalling keeps the journal of what the app changed.
-
-`SHA256SUMS.txt` lists each file's checksum. To check a download, run
-`Get-FileHash .\WinLevers-win-x64-setup.exe` in PowerShell and compare the hash with the line in
-`SHA256SUMS.txt`.
-
-### First run: the Windows warnings
-
-The builds aren't signed with a paid code-signing certificate, so Edge and Windows warn about
-them until enough people have downloaded them. Both warnings come from SmartScreen, the
-reputation check built into Windows: they mean the file is unsigned and not yet widely
-downloaded, not that anything was found in it. You see each one once.
-
-**1. Edge: "… isn't commonly downloaded"**
-
-1. In the downloads panel, point at the file and choose **⋯ (More actions) → Keep**.
-2. Edge asks again: choose **Show more → Keep anyway**.
-
-Chrome and Firefox may ask the same in their own words; choose **Keep**.
-
-**2. Windows: "Windows protected your PC"**
-
-1. Run the installer. On the blue window, choose **More info**.
-2. Check that the app name is the file you downloaded and the publisher reads
-   **Unknown publisher**, then choose **Run anyway**.
-
-**The portable zip:** unblock it before unzipping, and Windows won't ask again for the files
-inside.
-
-1. Right-click the zip and choose **Properties**.
-2. On the **General** tab, tick **Unblock** and choose **OK**.
-3. Unzip it and run `WinLevers.App.exe`.
-
-**If Microsoft Defender names a threat** instead (for example "Trojan:Win32/…"), don't override
-it. Check the file against `SHA256SUMS.txt` as above: unsigned installers are sometimes flagged
-by mistake, but if you are unsure, delete the file and [build it yourself](#build-it-yourself)
-from the source.
 > [!WARNING]
 > **Use at your own risk.** WinLevers edits the Windows registry. It is provided as is, without
 > warranty of any kind, and the author accepts no liability for any loss arising from its use.
@@ -691,7 +650,7 @@ powershell -ExecutionPolicy Bypass -File .\run.ps1             # build Release f
 powershell -ExecutionPolicy Bypass -File .\run.ps1 -NoBuild    # start the last build
 ```
 
-To make the same files the Releases page offers (a portable zip and an
+To make a portable zip and an
 [Inno Setup](https://jrsoftware.org/isinfo.php) installer for x64 and ARM64, in
 `artifacts/release`):
 
@@ -719,7 +678,7 @@ The engine and view models build and test on macOS and Linux too, without the Wi
 dotnet test WinLevers.Engine.slnx
 ```
 
-A command-line tool shares the same engine. It is not in the downloads: run it from source. It
+A command-line tool shares the same engine. Run it from source. It
 uses the same journal as the app, so a batch applied in one can be reverted from the other.
 
 ```sh
@@ -781,5 +740,5 @@ whose apps appear in it.
 
 ## Licence
 
-[MIT](LICENSE) © 2026 FlosForge (Dimitrios T). The downloads also carry the .NET runtime, the Windows App SDK
+[MIT](LICENSE) © 2026 FlosForge (Dimitrios T). Builds also carry the .NET runtime, the Windows App SDK
 and other components, which keep their own licences; see `THIRD_PARTY_NOTICES.txt` beside the app.
